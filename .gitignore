@@ -1,0 +1,82 @@
+.env
+.env.*
+!.env.example
+data/
+router/data/
+router/graph-cache/
+router/*.jar
+node_modules/
+player/dist/
+*.log
+router/logs/
+.venv/
+qa/*.log
+qa/dev-*.png
+__pycache__/
+.edge-profile/
+!qa/gate5-*.log
+qa/*.webm
+# Phase 7: Street View imagery stays out of git (private captures; PLAN.md, Oct 21, 2026)
+qa/gate7-*.png
+qa/gate7-*.jpg
+qa/gate7-*.mp4
+qa/gate8-*.png
+qa/gate8-*.jpg
+qa/gate8-*.mp4
+qa/gate8h-*.png
+qa/gate8h-*.mp4
+.claude/worktrees/
+qa/gate8b-*.png
+qa/trailer-*.png
+# Phase 9: stills and clips that show Street View panoramas stay out of git like gate 7 and 8
+qa/gate9-*-sv*.png
+qa/gate9-transition-*.png
+qa/gate9-*.mp4
+qa/gate9-*.jpg
+qa/gate10-*.png
+qa/storycard-*.png
+qa/gate12-*.png
+qa/gate12-*.mp4
+qa/gate13-*.png
+qa/gate13-*.mp4
+.venv-splat/
+.uvtool/
+tools/brush/
+# Gate 11: splat stills and clips are made from Street View imagery: out of git
+qa/gate11-*.png
+qa/gate11-*.mp4
+qa/gate15-*.png
+qa/gate15-*.mp4
+qa/gate16-*.png
+qa/gate16-*.mp4
+.venv-gs/
+tools/gsplat-1.5.3-sm61/
+qa/gate13b-*.png
+qa/gate13b-*.mp4
+qa/gate13c-*.png
+qa/gate13c-*.mp4
+qa/gate13d-*.png
+qa/gate13d-*.mp4
+qa/gate13d-*.log
+qa/gate14-*.png
+qa/gate14-*.mp4
+qa/gate13e-*.png
+qa/gate13e-*.mp4
+qa/gate13e-*.log
+# worker3 offline-check screenshots hold Street View imagery
+qa/worker3-*-[1-9]-*.png
+qa/gate13f-*.png
+qa/gate13f-*.mp4
+# Model weights (nvidia/difix_ref etc.): downloaded, never committed
+models/
+qa/connector-*.png
+qa/connector-*.log
+# V-tour web app (webapp/): build output, Firebase CLI cache and local check output; tour packages
+# (Street View-derived) live under data/web/ and are never committed
+webapp/dist/
+webapp/dist-demo/
+webapp/.firebase/
+webapp/check-out/
+
+# stray stderr logs from qa runs
+qa/*.err

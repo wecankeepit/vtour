@@ -1,0 +1,110 @@
+{
+  "_comment": "FIXTURE for the stop-video player (dev only: ?fixture=stop-videos). The videos are Blender open films used as public embeddable placeholders; they are NOT about these stops. worker3's real data replaces this. The Pagoda has videoDefault null: narrated, its videos only offered.",
+  "slug": "100-example-street-baltimore-maryland-united-states-to-corner-dycmpapm",
+  "stops": {
+    "Amos Fuller's Harbor Road House": {
+      "videoDefault": 0,
+      "videos": [
+        {
+          "provider": "youtube",
+          "id": "aqz-KE-bpKQ",
+          "url": "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+          "title": "FIXTURE: Big Buck Bunny (placeholder for the Falls Road house)",
+          "channel": "Blender",
+          "durationS": 635,
+          "startS": 12,
+          "endS": 140,
+          "score": 0.91,
+          "aboutShare": 0.8,
+          "why": "FIXTURE: stands in for a video about the house itself",
+          "rank": 1,
+          "lang": "el",
+          "captions": {
+            "lang": "en",
+            "path": "dev/fixtures/captions-fuller-v0.json",
+            "version": 1,
+            "spokenLanguage": "el",
+            "status": "ready"
+          }
+        },
+        {
+          "provider": "youtube",
+          "id": "eRsGyueVLvQ",
+          "url": "https://www.youtube.com/watch?v=eRsGyueVLvQ",
+          "title": "FIXTURE: Sintel (placeholder, second choice)",
+          "channel": "Blender",
+          "durationS": 888,
+          "startS": 0,
+          "endS": null,
+          "score": 0.74,
+          "aboutShare": 0.5,
+          "why": "FIXTURE: stands in for a wider film about Canton's mills",
+          "rank": 2,
+          "lang": "el",
+          "captions": {
+            "lang": "en",
+            "path": null,
+            "version": null,
+            "spokenLanguage": "el",
+            "status": "pending"
+          }
+        },
+        {
+          "provider": "youtube",
+          "id": "R6MlUcmOul8",
+          "url": "https://www.youtube.com/watch?v=R6MlUcmOul8",
+          "title": "FIXTURE: Tears of Steel (placeholder, third choice)",
+          "channel": "Blender",
+          "durationS": 734,
+          "startS": 30,
+          "endS": null,
+          "score": 0.6,
+          "aboutShare": 0.35,
+          "why": "FIXTURE: stands in for a passing mention",
+          "rank": 3,
+          "lang": "el",
+          "captions": {
+            "lang": "en",
+            "path": "dev/fixtures/captions-fuller-v2.json",
+            "version": 1,
+            "spokenLanguage": "el",
+            "status": "untranslated"
+          }
+        }
+      ]
+    },
+    "The Pagoda (Baltimore)": {
+      "videoDefault": null,
+      "videos": [
+        {
+          "provider": "youtube",
+          "id": "WhWc3b3KhnY",
+          "url": "https://www.youtube.com/watch?v=WhWc3b3KhnY",
+          "title": "FIXTURE: Spring (placeholder for the Pagoda)",
+          "channel": "Blender",
+          "durationS": 464,
+          "startS": 0,
+          "endS": 90,
+          "score": 0.88,
+          "aboutShare": 0.75,
+          "why": "FIXTURE: stands in for a tour of the Pagoda",
+          "rank": 1
+        },
+        {
+          "provider": "youtube",
+          "id": "eRsGyueVLvQ",
+          "url": "https://www.youtube.com/watch?v=eRsGyueVLvQ",
+          "title": "FIXTURE: Sintel (placeholder, second choice)",
+          "channel": "Blender",
+          "durationS": 888,
+          "startS": 60,
+          "endS": null,
+          "score": 0.7,
+          "aboutShare": 0.45,
+          "why": "FIXTURE: stands in for a history of the building",
+          "rank": 2
+        }
+      ]
+    }
+  }
+}

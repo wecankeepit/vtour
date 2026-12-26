@@ -1,0 +1,10 @@
+{
+  "distance_influence": 200,
+  "priority": [
+    { "if": "road_class == FOOTWAY || road_class == PATH || road_class == PEDESTRIAN || road_class == STEPS || road_class == CYCLEWAY || road_class == TRACK || road_class == BRIDLEWAY", "multiply_by": "0" },
+    { "else_if": "road_class == SERVICE || road_class == LIVING_STREET", "multiply_by": "0.05" },
+    { "else_if": "road_class == RESIDENTIAL || road_class == UNCLASSIFIED", "multiply_by": "0.3" },
+    { "else_if": "road_class == PRIMARY || road_class == SECONDARY || road_class == TRUNK", "multiply_by": "1.0" },
+    { "else_if": "road_class == TERTIARY", "multiply_by": "0.8" }
+  ]
+}

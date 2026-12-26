@@ -1,0 +1,64 @@
+# GraphHopper 11.1 config for the journey engine (personal, non-commercial).
+# Run from this folder:  java -Xmx8g -jar graphhopper-web-11.1.jar server config.yml
+graphhopper:
+  datareader.file: data/maryland-latest.osm.pbf
+  graph.location: data/graph-cache
+
+  # Elevation: SRTM 3 arc-second tiles, downloaded once into data/elevation.
+  graph.elevation.provider: srtm
+  graph.elevation.cache_dir: data/elevation
+  graph.elevation.dataaccess: RAM_STORE
+  # Sample long edges so slope and groundM are not linear over a whole block.
+  graph.elevation.long_edge_sampling_distance: 30
+  graph.elevation.way_point_max_distance: 1
+
+  graph.encoded_values: >-
+    road_class, road_class_link, road_environment, surface, smoothness,
+    average_slope, max_slope, foot_network, bike_network, urban_density,
+    foot_access, foot_priority, foot_average_speed, foot_road_access,
+    bike_access, bike_priority, bike_average_speed, bike_road_access,
+    hike_rating, mtb_rating, country, roundabout, max_speed, lanes
+
+  # Base profiles. Scenic and easy walking are request-time custom models
+  # (router/models/*.json) merged onto these by the engine.
+  profiles:
+    - name: foot
+      custom_model_files: [foot.json, foot_elevation.json]
+    - name: bike
+      custom_model_files: [bike.json, bike_elevation.json]
+
+  # No CH or LM: every query runs the flexible algorithm so custom models
+  # (including areas and lower distance_influence) are always allowed.
+  profiles_ch: []
+  profiles_lm: []
+
+  # urban_density needs worker threads (0 throws IllegalArgumentException).
+  graph.urban_density.threads: 8
+  graph.urban_density.residential_radius: 400
+  graph.urban_density.city_radius: 1500
+
+  routing.max_visited_nodes: 3000000
+  routing.non_ch.max_waypoint_distance: 200000
+  # The engine sends a custom model with every request.
+  graph.dataaccess.default_type: RAM_STORE
+  import.osm.ignored_highways: motorway, trunk
+
+server:
+  application_connectors:
+    - type: http
+      port: 8989
+      bind_host: localhost
+  request_log:
+    appenders: []
+  admin_connectors:
+    - type: http
+      port: 8990
+      bind_host: localhost
+logging:
+  appenders:
+    - type: console
+      threshold: INFO
+    - type: file
+      current_log_filename: logs/graphhopper.log
+      archive: false
+      threshold: INFO

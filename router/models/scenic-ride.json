@@ -1,0 +1,11 @@
+{
+  "distance_influence": 30,
+  "priority": [
+    { "if": "road_class == CYCLEWAY || road_class == PATH", "multiply_by": "1.6" },
+    { "else_if": "road_class == RESIDENTIAL || road_class == LIVING_STREET", "multiply_by": "1.1" },
+    { "else_if": "road_class == PRIMARY", "multiply_by": "0.4" },
+    { "else_if": "road_class == TRUNK || road_class == MOTORWAY", "multiply_by": "0.05" },
+    { "if": "bike_network != MISSING", "multiply_by": "1.4" },
+    { "if": "surface == COBBLESTONE", "multiply_by": "0.5" }
+  ]
+}

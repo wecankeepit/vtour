@@ -1,0 +1,88 @@
+rules_version = '2';
+// V-tour: only the owner, signed in with Google and a verified email, may read anything, and the app may
+// write only tour requests (docs/VTOUR-GENERATE.md): the new request and its own fields after that
+// (ask again, Go, approvals, continue without, cancel), each checked here. The library (tours/) and the
+// runner's heartbeat (runners/) are written by the PC with the owner's own login (IAM, not these rules).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner() {
+      return request.auth != null
+        && request.auth.token.email == 'you@example.com'
+        && request.auth.token.email_verified == true;
+    }
+    function str(v, max) {
+      return v is string && v.size() <= max;
+    }
+    function place(p) {
+      return p is map && p.keys().hasOnly(['text', 'lat', 'lon'])
+        && p.text is string && p.text.size() > 0 && p.text.size() <= 200
+        && (!('lat' in p) || (p.lat is number && p.lat >= -90 && p.lat <= 90))
+        && (!('lon' in p) || (p.lon is number && p.lon >= -180 && p.lon <= 180));
+    }
+    function usd(v) {
+      return v is number && v > 0 && v <= 500;
+    }
+    // The fields the app owns, as they stand after the write.
+    function appFields(d) {
+      return place(d.from) && place(d.to) && d.mode in ['walk', 'ride'] && str(d.prompt, 2000)
+        && d.stopCount is int && d.stopCount >= 0 && d.stopCount <= 12 && str(d.updatedAt, 40)
+        && (!('selectedStopIds' in d) || (d.selectedStopIds is list && d.selectedStopIds.size() <= 50))
+        // Area-first seeding: which route choice the stops came from (its key), or "custom" after hand changes.
+        && (!('selectedAlternative' in d) || (str(d.selectedAlternative, 40) && d.selectedAlternative.matches('^[A-Za-z0-9_-]+$')))
+        && (!('approvals' in d) || (d.approvals is map && d.approvals.keys().hasOnly(['clipsUsd', 'droneUsd', 'accelerateUsd'])
+          && (!('clipsUsd' in d.approvals) || usd(d.approvals.clipsUsd))
+          && (!('droneUsd' in d.approvals) || usd(d.approvals.droneUsd))
+          // A rented computer for the drone film: the most it may spend (the request's options.accelerate.capUsd).
+          && (!('accelerateUsd' in d.approvals) || usd(d.approvals.accelerateUsd))))
+        // The one Go (v 1): everything approved up front: the drone estimate and its hard stop, the clips
+        // (0 unless ticked), the total shown, the stops removed on the review, and when.
+        && (!('approval' in d) || (d.approval is map
+          && d.approval.keys().hasOnly(['v', 'droneUsd', 'droneStopUsd', 'clipsUsd', 'totalUsd', 'removedStopIds', 'at'])
+          && d.approval.v == 1 && usd(d.approval.droneUsd) && usd(d.approval.droneStopUsd) && usd(d.approval.totalUsd)
+          && d.approval.clipsUsd is number && d.approval.clipsUsd >= 0 && d.approval.clipsUsd <= 500
+          && d.approval.removedStopIds is list && d.approval.removedStopIds.size() <= 40 && d.approval.at is timestamp))
+        && (!('skipStages' in d) || (d.skipStages is list && d.skipStages.size() <= 2 && d.skipStages.hasOnly(['clips', 'drone'])))
+        && (!('cancel' in d) || d.cancel is bool)
+        // The stop ranker (absent: the free standard one): only these two names.
+        && (!('ranker' in d) || d.ranker in ['grades', 'minilm'])
+        // The viewer's language (BCP 47): letters and hyphens, 2 to 12 characters.
+        && (!('lang' in d) || (d.lang is string && d.lang.size() >= 2 && d.lang.size() <= 12 && d.lang.matches('^[A-Za-z]+(-[A-Za-z]+)*$')))
+        // What Start tour chose after the review: Street View full, sparse or stops (drone-led), clips
+        // (only with full), the drone on or off, and (Ride) a drone speed other than the default, 3 to 25 m/s.
+        && (!('options' in d) || (d.options is map && d.options.keys().hasOnly(['streetview', 'clips', 'drone', 'droneCruiseMps', 'accelerate'])
+          && d.options.streetview in ['full', 'sparse', 'stops'] && d.options.clips is bool && d.options.drone is bool
+          && (d.options.clips == false || d.options.streetview == 'full')
+          // Stops only (drone-led): the drone film carries the ride, so it is on (and clips off).
+          && (d.options.streetview != 'stops' || d.options.drone == true)
+          && (!('droneCruiseMps' in d.options) || (d.options.droneCruiseMps is number
+            && d.options.droneCruiseMps >= 3 && d.options.droneCruiseMps <= 25))
+          // Rented computers help the drone film (1 to 4, with the most they may spend), only when chosen on the review.
+          && (!('accelerate' in d.options) || (d.options.accelerate is map && d.options.accelerate.keys().hasOnly(['workers', 'capUsd'])
+            && d.options.accelerate.workers is int && d.options.accelerate.workers >= 1 && d.options.accelerate.workers <= 4
+            && usd(d.options.accelerate.capUsd)))));
+    }
+    match /tourRequests/{id} {
+      allow read: if owner();
+      allow create: if owner()
+        && request.resource.data.keys().hasOnly(['v', 'createdAt', 'updatedAt', 'from', 'to', 'mode', 'prompt', 'stopCount', 'status', 'cancel', 'ranker', 'lang'])
+        && request.resource.data.v == 1
+        && str(request.resource.data.createdAt, 40)
+        && request.resource.data.status == 'candidates_requested'
+        && appFields(request.resource.data);
+      // The app changes only its own fields, and sets status only to the four steps it owns (ask for
+      // stops, ask for a review, start, resume a cancelled request).
+      allow update: if owner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'prompt', 'stopCount', 'mode', 'from', 'to',
+          'selectedStopIds', 'selectedAlternative', 'approvals', 'approval', 'skipStages', 'cancel', 'updatedAt', 'ranker', 'options', 'lang'])
+        && (!('status' in request.resource.data.diff(resource.data).affectedKeys())
+          || request.resource.data.status in ['candidates_requested', 'review_requested', 'go_requested', 'resume_requested'])
+        && appFields(request.resource.data);
+    }
+    match /tours/{slug} {
+      allow read: if owner();
+    }
+    match /runners/{id} {
+      allow read: if owner();
+    }
+  }
+}

@@ -1,0 +1,425 @@
+{
+ "case": "kardamyli-default",
+ "directS": 2168,
+ "directM": 23853,
+ "alternatives": [
+  {
+   "key": "interesting",
+   "budget": 1.4,
+   "driveS": 3025,
+   "driveM": 33276,
+   "interest": 5.48,
+   "stops": [
+    {
+     "id": "osm-w1176593591",
+     "name": "Patrick Leigh Fermor House Benaki Museum",
+     "lat": 36.878574,
+     "lon": 22.240232,
+     "score": 0.57,
+     "grade": "B",
+     "addedS": 84,
+     "toBS": 2872
+    },
+    {
+     "id": "fx-kardam-70",
+     "name": "Hidden Ruins",
+     "lat": 36.885677,
+     "lon": 22.265119,
+     "score": 0.961,
+     "grade": "A",
+     "addedS": 139,
+     "toBS": 2594
+    },
+    {
+     "id": "fx-kardam-89",
+     "name": "Hidden Chapel",
+     "lat": 36.849902,
+     "lon": 22.300353,
+     "score": 0.602,
+     "grade": "B",
+     "addedS": 1,
+     "toBS": 1997
+    },
+    {
+     "id": "fx-kardam-7",
+     "name": "Signal Overlook",
+     "lat": 36.845168,
+     "lon": 22.306711,
+     "score": 0.823,
+     "grade": "A",
+     "addedS": 0,
+     "toBS": 1906
+    },
+    {
+     "id": "fx-kardam-82",
+     "name": "Mission Museum",
+     "lat": 36.838632,
+     "lon": 22.315916,
+     "score": 0.75,
+     "grade": "B",
+     "addedS": 85,
+     "toBS": 1777
+    },
+    {
+     "id": "fx-kardam-90",
+     "name": "Old Spring",
+     "lat": 36.862016,
+     "lon": 22.357656,
+     "score": 0.898,
+     "grade": "A",
+     "addedS": 1040,
+     "toBS": 1242
+    },
+    {
+     "id": "fx-kardam-10",
+     "name": "Painted Grove",
+     "lat": 36.826619,
+     "lon": 22.311902,
+     "score": 0.879,
+     "grade": "A",
+     "addedS": 194,
+     "toBS": 574
+    }
+   ],
+   "line": [
+    [
+     22.232354,
+     36.888428
+    ],
+    [
+     22.240232,
+     36.878574
+    ],
+    [
+     22.265119,
+     36.885677
+    ],
+    [
+     22.300353,
+     36.849902
+    ],
+    [
+     22.306711,
+     36.845168
+    ],
+    [
+     22.315916,
+     36.838632
+    ],
+    [
+     22.357656,
+     36.862016
+    ],
+    [
+     22.311902,
+     36.826619
+    ],
+    [
+     22.329562,
+     36.785056
+    ]
+   ],
+   "estimates": {
+    "droneFlightMin": 58,
+    "droneUsd": 1.46,
+    "stopPanos": 35
+   }
+  },
+  {
+   "key": "balanced",
+   "budget": 1.2,
+   "driveS": 2576,
+   "driveM": 28332,
+   "interest": 5.15,
+   "stops": [
+    {
+     "id": "osm-w1176593591",
+     "name": "Patrick Leigh Fermor House Benaki Museum",
+     "lat": 36.878574,
+     "lon": 22.240232,
+     "score": 0.57,
+     "grade": "B",
+     "addedS": 84,
+     "toBS": 2423
+    },
+    {
+     "id": "fx-kardam-70",
+     "name": "Hidden Ruins",
+     "lat": 36.885677,
+     "lon": 22.265119,
+     "score": 0.961,
+     "grade": "A",
+     "addedS": 13,
+     "toBS": 2145
+    },
+    {
+     "id": "fx-kardam-57",
+     "name": "Orchard Overlook",
+     "lat": 36.883687,
+     "lon": 22.295748,
+     "score": 0.573,
+     "grade": "B",
+     "addedS": 9,
+     "toBS": 1821
+    },
+    {
+     "id": "fx-kardam-34",
+     "name": "Orchard Spring",
+     "lat": 36.886069,
+     "lon": 22.30079,
+     "score": 0.763,
+     "grade": "A",
+     "addedS": 22,
+     "toBS": 1759
+    },
+    {
+     "id": "fx-kardam-93",
+     "name": "Hidden Museum",
+     "lat": 36.871895,
+     "lon": 22.344826,
+     "score": 0.574,
+     "grade": "B",
+     "addedS": 10,
+     "toBS": 1260
+    },
+    {
+     "id": "fx-kardam-90",
+     "name": "Old Spring",
+     "lat": 36.862016,
+     "lon": 22.357656,
+     "score": 0.898,
+     "grade": "A",
+     "addedS": 45,
+     "toBS": 1073
+    },
+    {
+     "id": "fx-kardam-91",
+     "name": "Lantern Market",
+     "lat": 36.827502,
+     "lon": 22.356381,
+     "score": 0.808,
+     "grade": "A",
+     "addedS": 25,
+     "toBS": 622
+    }
+   ],
+   "line": [
+    [
+     22.232354,
+     36.888428
+    ],
+    [
+     22.240232,
+     36.878574
+    ],
+    [
+     22.265119,
+     36.885677
+    ],
+    [
+     22.295748,
+     36.883687
+    ],
+    [
+     22.30079,
+     36.886069
+    ],
+    [
+     22.344826,
+     36.871895
+    ],
+    [
+     22.357656,
+     36.862016
+    ],
+    [
+     22.356381,
+     36.827502
+    ],
+    [
+     22.329562,
+     36.785056
+    ]
+   ],
+   "estimates": {
+    "droneFlightMin": 49,
+    "droneUsd": 1.29,
+    "stopPanos": 35
+   }
+  },
+  {
+   "key": "direct",
+   "budget": 1.05,
+   "driveS": 2150,
+   "driveM": 23650,
+   "interest": 5.37,
+   "stops": [
+    {
+     "id": "fx-kardam-70",
+     "name": "Hidden Ruins",
+     "lat": 36.885677,
+     "lon": 22.265119,
+     "score": 0.961,
+     "grade": "A",
+     "addedS": 233,
+     "toBS": 1803
+    },
+    {
+     "id": "fx-kardam-22",
+     "name": "Orchard Overlook",
+     "lat": 36.873819,
+     "lon": 22.254768,
+     "score": 0.583,
+     "grade": "B",
+     "addedS": 43,
+     "toBS": 1614
+    },
+    {
+     "id": "fx-kardam-68",
+     "name": "Hidden Mill",
+     "lat": 36.856472,
+     "lon": 22.261295,
+     "score": 0.774,
+     "grade": "A",
+     "addedS": 84,
+     "toBS": 1377
+    },
+    {
+     "id": "fx-kardam-89",
+     "name": "Hidden Chapel",
+     "lat": 36.849902,
+     "lon": 22.300353,
+     "score": 0.602,
+     "grade": "B",
+     "addedS": 11,
+     "toBS": 957
+    },
+    {
+     "id": "fx-kardam-7",
+     "name": "Signal Overlook",
+     "lat": 36.845168,
+     "lon": 22.306711,
+     "score": 0.823,
+     "grade": "A",
+     "addedS": 0,
+     "toBS": 866
+    },
+    {
+     "id": "fx-kardam-82",
+     "name": "Mission Museum",
+     "lat": 36.838632,
+     "lon": 22.315916,
+     "score": 0.75,
+     "grade": "B",
+     "addedS": 43,
+     "toBS": 736
+    },
+    {
+     "id": "fx-kardam-10",
+     "name": "Painted Grove",
+     "lat": 36.826619,
+     "lon": 22.311902,
+     "score": 0.879,
+     "grade": "A",
+     "addedS": 22,
+     "toBS": 574
+    }
+   ],
+   "line": [
+    [
+     22.232354,
+     36.888428
+    ],
+    [
+     22.265119,
+     36.885677
+    ],
+    [
+     22.254768,
+     36.873819
+    ],
+    [
+     22.261295,
+     36.856472
+    ],
+    [
+     22.300353,
+     36.849902
+    ],
+    [
+     22.306711,
+     36.845168
+    ],
+    [
+     22.315916,
+     36.838632
+    ],
+    [
+     22.311902,
+     36.826619
+    ],
+    [
+     22.329562,
+     36.785056
+    ]
+   ],
+   "estimates": {
+    "droneFlightMin": 41,
+    "droneUsd": 1.13,
+    "stopPanos": 35
+   }
+  }
+ ],
+ "current": {
+  "interest": 2.85,
+  "driveS": 2168,
+  "driveM": 23853,
+  "stops": [
+   {
+    "id": "osm-n8954902794",
+    "name": "Mourtzinos Tower",
+    "lat": 36.891238,
+    "lon": 22.234681,
+    "score": 0.57,
+    "grade": "B",
+    "toBS": 2115
+   },
+   {
+    "id": "osm-w1176593591",
+    "name": "Patrick Leigh Fermor House Benaki Museum",
+    "lat": 36.878574,
+    "lon": 22.240232,
+    "score": 0.57,
+    "grade": "B",
+    "toBS": 1852
+   },
+   {
+    "id": "wp-75008978",
+    "name": "Leuktron Castle",
+    "lat": 36.8428,
+    "lon": 22.265,
+    "score": 0.57,
+    "grade": "B",
+    "toBS": 1233
+   },
+   {
+    "id": "osm-n8954883017",
+    "name": "Tower of capetan Christeas",
+    "lat": 36.811397,
+    "lon": 22.296405,
+    "score": 0.57,
+    "grade": "B",
+    "toBS": 698
+   },
+   {
+    "id": "osm-n9484124075",
+    "name": "Mani Folklore Collection",
+    "lat": 36.805579,
+    "lon": 22.318372,
+    "score": 0.57,
+    "grade": "B",
+    "toBS": 239
+   }
+  ]
+ }
+}

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e0f11" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="V-tour" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/icon-180.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>V-tour</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="signin" class="screen" hidden>
+      <div class="card">
+        <h1>V-tour</h1>
+        <p>Private. Sign in with the owner's Google account.</p>
+        <button id="signin-btn" type="button">Sign in with Google</button>
+        <p id="signin-msg" class="msg"></p>
+      </div>
+    </div>
+
+    <div id="loading" class="screen"><div class="card"><p id="loading-msg">Loading…</p></div></div>
+
+    <nav id="nav" hidden aria-label="V-tour">
+      <button type="button" data-go="library" title="Library (L)">Library</button>
+      <button type="button" data-go="newtour" title="New tour (N)">New tour</button>
+      <button type="button" data-go="app" title="Player (P)">Player</button>
+    </nav>
+
+    <section id="library" class="page" hidden aria-label="Library">
+      <header class="phead"><h1>Library</h1><span id="lib-pc" class="pill"></span></header>
+      <div id="lib-grid" class="grid"></div>
+      <p id="lib-msg" class="note"></p>
+      <div id="lib-about" class="note" hidden></div>
+    </section>
+
+    <section id="newtour" class="page" hidden aria-label="New tour">
+      <div class="nt">
+        <div class="nt-form">
+          <header class="phead"><h1>New tour</h1><span id="nt-pc" class="pill"></span></header>
+          <div class="ends">
+            <div class="endcol">
+              <div class="end">
+                <label for="nt-from">From</label>
+                <div class="field">
+                  <input id="nt-from" type="text" autocomplete="off" spellcheck="false" maxlength="200" placeholder="A place or an address" role="combobox" aria-autocomplete="list" aria-controls="nt-from-sugg" aria-expanded="false" />
+                  <button type="button" class="pick" data-pick="from" title="Pick From on the map" aria-label="Pick From on the map">◎</button>
+                </div>
+                <ul class="sugg" id="nt-from-sugg" role="listbox" hidden></ul>
+              </div>
+              <div class="end">
+                <label for="nt-to">To</label>
+                <div class="field">
+                  <input id="nt-to" type="text" autocomplete="off" spellcheck="false" maxlength="200" placeholder="A place or an address" role="combobox" aria-autocomplete="list" aria-controls="nt-to-sugg" aria-expanded="false" />
+                  <button type="button" class="pick" data-pick="to" title="Pick To on the map" aria-label="Pick To on the map">◎</button>
+                </div>
+                <ul class="sugg" id="nt-to-sugg" role="listbox" hidden></ul>
+              </div>
+            </div>
+            <button type="button" id="nt-swap" class="swap" title="Swap From and To" aria-label="Swap From and To">⇅</button>
+          </div>
+          <div class="row">
+            <div class="seg" role="group" aria-label="Mode">
+              <button type="button" data-mode="walk" aria-pressed="true">Walk</button>
+              <button type="button" data-mode="ride" aria-pressed="false">Ride</button>
+            </div>
+            <div class="stepper" role="group" aria-label="Stops">
+              <span>Stops</span>
+              <button type="button" id="nt-stops-dec" aria-label="Fewer stops">−</button>
+              <input id="nt-stops" type="number" inputmode="numeric" min="0" max="12" step="1" value="5" aria-label="Number of stops" />
+              <button type="button" id="nt-stops-inc" aria-label="More stops">+</button>
+            </div>
+          </div>
+          <label for="nt-prompt">What should the stops be about?</label>
+          <textarea id="nt-prompt" rows="4" maxlength="2000" placeholder="e.g. Architecture and Black history, five stops, keep to quiet streets&#10;e.g. Good coffee and a view of the water; no busy roads"></textarea>
+          <div class="count"><span id="nt-count">0 / 2000</span></div>
+          <div class="ranker">
+            <label for="nt-lang">Language</label>
+            <select id="nt-lang" title="Place names and stop titles are written in this language"></select>
+          </div>
+          <div class="ranker">
+            <label for="nt-ranker">Ranking</label>
+            <select id="nt-ranker">
+              <option value="grades" selected>Graded, with reasons (about 1 to 6 cents)</option>
+              <option value="standard">Standard (free)</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="button" id="nt-suggest" class="primary">Suggest stops</button>
+            <button type="button" id="nt-reset" class="ghost" hidden>New request</button>
+          </div>
+          <p id="nt-note" class="note" role="status" aria-live="polite"></p>
+          <p id="nt-prog" class="note prog" hidden></p>
+
+          <div id="nt-cands" hidden>
+            <div id="nt-seed" class="sd" hidden>
+              <section id="nt-sd-plan" class="sd-plan" aria-label="What the prompt was read as"></section>
+              <p id="nt-sd-count" class="sd-count"></p>
+              <h3 class="pl-h">Routes</h3>
+              <div id="nt-sd-alts" class="sd-alts" role="group" aria-label="Route choices (keys 1 to 9)"></div>
+              <h3 class="pl-h">Your stops, in order</h3>
+              <p id="nt-sd-custom" class="note sd-custom" hidden></p>
+              <ol id="nt-sd-chosen" class="sd-chosen"></ol>
+              <h3 class="pl-h">All candidates</h3>
+              <ol id="nt-sd-list" class="sd-list"></ol>
+            </div>
+            <p id="nt-summary" class="summary"></p>
+            <p id="nt-cnote" class="note"></p>
+            <ol id="nt-list" class="cands"></ol>
+            <p id="nt-rinfo" class="note rinfo"></p>
+            <div class="actions">
+              <button type="button" id="nt-again" class="ghost">Ask again</button>
+              <button type="button" id="nt-go" class="primary">Review tour</button>
+            </div>
+          </div>
+
+          <div id="nt-review" class="review" hidden>
+            <h2>Before you start</h2>
+            <p id="nt-rv-wait" class="note" role="status" aria-live="polite"></p>
+            <p id="nt-rv-prog" class="note prog" hidden></p>
+            <div id="nt-rv-body" hidden>
+              <div id="nt-rv-route" class="rv-route" hidden></div>
+              <p id="nt-rv-rough" class="note" hidden>Rough figures: the panorama counts are upper bounds (panoramas already captured are free).</p>
+              <p id="nt-pl-exceeded" class="note warn hold" role="alert" hidden></p>
+              <h3 class="pl-h">Stops</h3>
+              <ol id="nt-pl-stops" class="plstops"></ol>
+              <h3 class="pl-h">What it will cost</h3>
+              <div id="nt-pl-cost" class="plcost"></div>
+              <fieldset id="nt-pl-accel" class="placcel" hidden>
+                <legend>Drone film: where to render it</legend>
+                <div id="nt-pl-accel-opts"></div>
+              </fieldset>
+              <p id="nt-pl-total" class="pltotal" aria-live="polite"></p>
+              <p id="nt-pl-after" class="note"></p>
+            </div>
+            <div class="actions">
+              <button type="button" id="nt-back" class="ghost">Back to stops</button>
+              <button type="button" id="nt-start" class="primary" disabled>Go</button>
+              <button type="button" id="nt-nogo" class="ghost" hidden>Start without review</button>
+            </div>
+          </div>
+
+          <div id="nt-work" hidden>
+            <p id="nt-goinfo" class="goinfo" hidden></p>
+            <div id="nt-holdbox" class="holdbox" hidden>
+              <p id="nt-hold" class="note warn hold" role="alert"></p>
+              <button type="button" id="nt-release" class="primary">Go again</button>
+            </div>
+            <p id="nt-flight" class="goinfo" hidden>The drone flight is queued; the tour finishes by itself.</p>
+            <div id="nt-estbox">
+              <h2>Estimate</h2>
+              <dl id="nt-est" class="est"></dl>
+              <div id="nt-approve" class="approve"></div>
+            </div>
+            <h2>Progress</h2>
+            <ol id="nt-stages" class="stages"></ol>
+            <p id="nt-notes" class="tnotes" hidden></p>
+            <p id="nt-error" class="note err" hidden></p>
+            <div class="actions">
+              <button type="button" id="nt-cancel" class="ghost">Cancel</button>
+              <button type="button" id="nt-new" class="ghost" hidden>New request</button>
+              <button type="button" id="nt-resume" class="primary" hidden>Resume</button>
+              <button type="button" id="nt-open" class="primary" hidden>Open tour</button>
+            </div>
+          </div>
+        </div>
+        <div class="nt-map">
+          <div id="nt-map"></div>
+          <div id="nt-seedmap" hidden></div>
+          <p id="nt-map-msg" class="mapmsg" hidden></p>
+        </div>
+      </div>
+    </section>
+
+    <section id="seedlab" class="page" hidden aria-label="Seeding dry run">
+      <div class="sl">
+        <div class="sl-side">
+          <header class="phead"><h1>Seeding dry run</h1></header>
+          <div class="sl-pick">
+            <select id="sl-case" aria-label="Case"></select>
+          </div>
+          <div id="sl-flip" class="sl-flip" role="group" aria-label="The same A and B with another prompt (F)" hidden></div>
+          <div id="sl-info" class="sl-info"></div>
+          <div id="sl-plan" class="sl-plan"></div>
+          <div id="sl-choices" class="sl-choices"></div>
+          <label class="sl-faintbox"><input type="checkbox" id="sl-faint" checked> the other routes faint</label>
+          <table id="sl-compare" class="sl-compare"></table>
+          <div id="sl-detail"></div>
+          <div id="sl-run" class="sl-run"></div>
+          <p class="sl-legend">Dots: every candidate in the area, bigger and redder with a higher score; ringed purple: Atlas Obscura. Hover or tap for its card. Keys: 1–9 a route (in the list’s order), F the same A and B with the next prompt.</p>
+          <p id="sl-msg" class="note"></p>
+        </div>
+        <div class="sl-mapbox"><div id="sl-map"></div></div>
+      </div>
+    </section>
+
+    <main id="app" hidden>
+      <canvas id="pitchscale" class="instr" aria-hidden="true" hidden></canvas>
+      <div id="views" data-layout="sbs">
+        <section id="street" aria-label="Street level">
+          <canvas id="tri-l" class="tri" aria-hidden="true"></canvas>
+          <div id="stage">
+            <div id="shake">
+              <canvas id="pano"></canvas>
+              <video id="clipA" class="clip" muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto" crossorigin="anonymous"></video>
+              <video id="clipB" class="clip" muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto" crossorigin="anonymous"></video>
+              <video id="clipC" class="clip" muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto" crossorigin="anonymous"></video>
+            </div>
+            <canvas id="arm"></canvas>
+            <canvas id="slabels"></canvas>
+            <canvas id="minimap"></canvas>
+            <div id="mmctl" role="group" aria-label="Stops" hidden>
+              <button class="mmbtn" type="button" data-nav="prev" aria-label="Previous stop (,)" title="Previous stop (,)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5l-10 7 10 7z" /></svg>
+              </button>
+              <button class="mmbtn" type="button" data-nav="play" aria-label="Pause or go (space)" title="Pause or go (space)">
+                <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+                <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+              </button>
+              <button class="mmbtn" type="button" data-nav="next" aria-label="Next stop (.)" title="Next stop (.)">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z" /></svg>
+              </button>
+            </div>
+            <div id="stoplabel" hidden></div>
+            <a id="credit" target="_blank" rel="noopener"></a>
+            <div id="hud"></div>
+            <button id="begin" type="button">Start the tour</button>
+          </div>
+          <canvas id="tri-r" class="tri" aria-hidden="true"></canvas>
+        </section>
+        <section id="drone" aria-label="Drone's-eye view">
+          <div id="dstage">
+            <video id="dvideo" class="dfilm" muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto" crossorigin="anonymous"></video>
+            <video id="dvideo2" class="dfilm spare" muted playsinline webkit-playsinline disablepictureinpicture disableremoteplayback preload="auto" crossorigin="anonymous"></video>
+            <canvas id="doverlay"></canvas>
+            <div class="dlabel">Drone's-eye</div>
+            <div id="dnote" class="dnote" hidden>Drone paused: the storage host is not answering</div>
+          </div>
+        </section>
+        <div id="ambcard" class="ambcard" role="dialog" aria-label="Place" hidden>
+          <button type="button" class="ac-close" aria-label="Close">×</button>
+          <div class="ac-kind"></div>
+          <div class="ac-title"></div>
+          <div class="ac-desc"></div>
+          <p class="ac-extract"></p>
+          <div class="ac-note"></div>
+          <div class="ac-also"></div>
+          <div class="ac-links"></div>
+        </div>
+      </div>
+      <p id="stoptext" hidden></p>
+      <audio id="narr" preload="auto" playsinline></audio>
+      <div id="touchui" aria-label="Controls">
+        <button id="t-back" class="tbtn" type="button" aria-label="Back: tap a stride, hold to walk back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7 7 7-7" /></svg><span>Back</span>
+        </button>
+        <div id="ridebar" role="group" aria-label="Ride">
+          <button id="r-slower" class="tbtn" type="button" aria-label="Slower">−</button>
+          <button id="r-pause" class="tbtn" type="button" aria-label="Pause or go">
+            <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+            <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>
+          </button>
+          <span id="r-speed" aria-live="polite"></span>
+          <button id="r-faster" class="tbtn" type="button" aria-label="Faster">+</button>
+        </div>
+        <div id="tcluster">
+          <div id="t-mode" role="group" aria-label="Walk or Ride">
+            <button class="tbtn" type="button" data-mode="walk">Walk</button>
+            <button class="tbtn" type="button" data-mode="ride">Ride</button>
+          </div>
+          <button id="t-layout" class="tbtn" type="button" aria-label="Drone view layout">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="1.5" /><rect x="12.5" y="7.5" width="7" height="5" /></svg>
+          </button>
+          <button id="t-settings" class="tbtn" type="button" aria-label="Settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+          </button>
+        </div>
+      </div>
+      <aside id="panel" hidden>
+        <button id="panel-close" type="button" aria-label="Close settings">×</button>
+        <h2>Settings</h2>
+        <label>Step length
+          <select id="opt-step">
+            <option value="stride">Stride</option>
+            <option value="pano">Pano to pano</option>
+          </select>
+        </label>
+        <label class="range" id="opt-stride-row">stride <input type="range" id="opt-stride" min="0.5" max="1.5" step="0.05" value="0.75" /> <span id="opt-stride-val">0.75 m</span></label>
+        <label><input type="checkbox" id="opt-sway" checked /> Walk sway</label>
+        <label class="range">amplitude <input type="range" id="opt-sway-amp" min="0.2" max="2" step="0.1" value="1" /></label>
+        <label><input type="checkbox" id="opt-arm" checked /> Swinging arm</label>
+        <label class="range">amplitude <input type="range" id="opt-arm-amp" min="0.2" max="2" step="0.1" value="1" /></label>
+        <label>Drone view
+          <select id="opt-layout">
+            <option value="sbs">Side by side</option>
+            <option value="pip">Picture in picture</option>
+            <option value="off">Off</option>
+          </select>
+        </label>
+        <label><input type="checkbox" id="opt-vehicle" checked /> Ride: tram cab frame</label>
+        <label><input type="checkbox" id="opt-centred" /> Drone: keep tourer centred (2x)</label>
+        <label><input type="checkbox" id="opt-trail" /> Drone: route trail</label>
+        <label><input type="checkbox" id="opt-labels" checked /> Place labels</label>
+        <label><input type="checkbox" id="opt-figure" /> Drone: tourer as a figure (instead of the view cone)</label>
+        <label><input type="checkbox" id="opt-minimap" checked /> Minimap</label>
+        <label class="range">narration <input type="range" id="opt-vol" min="0" max="1" step="0.05" value="0.9" /></label>
+        <h2>Touch</h2>
+        <dl class="keys">
+          <dt>Tap</dt><dd>Walk: one stride. Ride: pause / go</dd>
+          <dt>Hold</dt><dd>Walk on; let go to stop on a whole stride</dd>
+          <dt>Hold + 2nd finger</dt><dd>Run (3x the pace) while the second finger stays down</dd>
+          <dt>Minimap</dt><dd>Tap the route: go to that place (stopped, facing ahead)</dd>
+          <dt>Back</dt><dd>Tap a stride back, hold to walk back</dd>
+          <dt>Drag</dt><dd>Look around (Ride: while paused)</dd>
+          <dt>Pinch</dt><dd>Zoom the look-around</dd>
+          <dt>Double tap</dt><dd>Face ahead (after looking around)</dd>
+          <dt>− ❚❚ +</dt><dd>Ride: slower, pause / go, faster</dd>
+          <dt>⏮ ⏯ ⏭</dt><dd>On the minimap: previous stop, pause / go, next stop</dd>
+        </dl>
+        <h2>Keys</h2>
+        <dl class="keys">
+          <dt>↑ / ↓</dt><dd>Walk: a stride (or, pano to pano, a step) forward / back; hold to keep walking at the pace. Ride: faster / slower</dd>
+          <dt>Shift</dt><dd>Walk: hold with ↑ / ↓ to run (3x the pace); let go to ease back to the walk</dd>
+          <dt>+ / −</dt><dd>Walk pace, ride speed</dd>
+          <dt>Minimap click</dt><dd>Go to that place on the route (stopped, facing ahead)</dd>
+          <dt>Space</dt><dd>Ride: pause / go</dd>
+          <dt>, / .</dt><dd>Previous / next stop (at a stop, or just after one, previous goes to the one before)</dd>
+          <dt>M</dt><dd>Walk / Ride</dd>
+          <dt>Drag, wheel</dt><dd>Look around and zoom while standing (between two panos, a drag glides to the nearer one first)</dd>
+          <dt>R</dt><dd>Face ahead</dd>
+          <dt>D</dt><dd>Drone view layout</dd>
+          <dt>G / H / V</dt><dd>Sway / arm / tram cab on or off</dd>
+          <dt>C</dt><dd>Drone: keep the tourer centred</dd>
+          <dt>T</dt><dd>Drone: route trail on or off</dd>
+          <dt>Y / F / [ / ] / E</dt><dd>At a stop with videos: play, full screen, previous, next, read it instead (Esc leaves full screen, then closes the video)</dd>
+          <dt>L / N / P</dt><dd>Library, New tour, the player (also the bar at the top)</dd>
+          <dt>?</dt><dd>This panel</dd>
+        </dl>
+        <button id="signout" type="button">Sign out</button>
+      </aside>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+[
+  {
+    "origin": ["https://your-project-id.web.app", "https://your-project-id.firebaseapp.com", "http://127.0.0.1:4177"],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length", "Content-Range", "Accept-Ranges", "Range"],
+    "maxAgeSeconds": 3600
+  }
+]

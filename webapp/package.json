@@ -1,0 +1,23 @@
+{
+  "name": "vtour",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The owner's private v-tour app: tour player (walk, ride, look around, drone panel) on Firebase",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:demo": "VITE_DEMO=1 vite build",
+    "preview": "vite preview --port 4177",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "firebase": "13.0.0",
+    "maplibre-gl": "5.24.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "sirv": "3.0.2",
+    "vite": "6.4.3"
+  }
+}

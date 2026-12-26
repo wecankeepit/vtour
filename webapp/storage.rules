@@ -1,0 +1,16 @@
+rules_version = '2';
+// V-tour: tour packages (tours/<slug>/...) and anything else are readable only by the owner, signed in
+// with Google and a verified email. Uploads come from the PC with admin credentials, not the app.
+service firebase.storage {
+  match /b/{bucket}/o {
+    function owner() {
+      return request.auth != null
+        && request.auth.token.email == 'you@example.com'
+        && request.auth.token.email_verified == true;
+    }
+    match /{allPaths=**} {
+      allow read: if owner();
+      allow write: if false;
+    }
+  }
+}

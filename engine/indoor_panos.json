@@ -1,0 +1,158 @@
+{
+  "_readme": "Curated Street View panoramas to visit at a stop (indoor or a venue photosphere). Key: the stop id (ebh-<Explore Baltimore Heritage item id>). Copy panoId from a Street View URL: the value after '!1s' and before the next '!' in a google.com/maps/@...data=!3m...!1s<panoId>!2e... link. heading is the initial view direction in degrees. The index merges these into stop.indoorPanos. Entries found 2026-10-30 by free metadata probes (source=default) on a 4 m grid over the venue's OSM building footprint, kept when the pano lies inside the walls (qa/worker3_indoor_probe.py); each id verified by the metadata endpoint. copyright names the author: these are contributor photospheres, not Google's own, so they play live in the player only and are not captured into offline packages (docs/PLAN.md, Oct 21, 2026). Checked 2026-10-30 in the Maps JS capture page: every contributor entry loads with status OK and its venue's name, but its imagery tiles answer 429 and the view stays black, so it is marked playable: false and the index does not merge it into a Rail (the player would open it black).",
+  "stops": {
+    "ebh-78": [
+      {
+        "panoId": "CAoSFkNJSE0wb2dLRUlDQWdJQ3l0bzNuYXc.",
+        "heading": 164.8,
+        "venue": "The Peale",
+        "copyright": "© Caiden Media",
+        "date": "2021-01",
+        "distM": 15.4,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "The Peale",
+          "linkedPanos": [
+            "CAoSFkNJSE0wb2dLRUlDQWdJQ3l0bzN0WVE."
+          ],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      }
+    ],
+    "ebh-118": [
+      {
+        "panoId": "CAoSFkNJSE0wb2dLRUlDQWdJQy1wZS1XQXc.",
+        "heading": 142.5,
+        "venue": "Conservatory Building East",
+        "copyright": "© Alex Peykov",
+        "date": "2022-11",
+        "distM": 0.2,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "George Peabody Library",
+          "linkedPanos": [],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      },
+      {
+        "panoId": "CAoSF0NJSE0wb2dLRUlDQWdJRHFqZER0eXdF",
+        "heading": 142.5,
+        "venue": "Conservatory Building East",
+        "copyright": "© Carlos Beamon",
+        "date": "2018-04",
+        "distM": 2.3,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "Carlos Beamon",
+          "linkedPanos": [
+            "CAoSF0NJSE0wb2dLRUlDQWdJRHFqZUNubVFF",
+            "CAoSF0NJSE0wb2dLRUlDQWdJRHFqWkRXb1FF",
+            "CAoSFkNJSE0wb2dLRUlDQWdJRHFqWkMzQkE."
+          ],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      },
+      {
+        "panoId": "CAoSFkNJSE0wb2dLRUlDQWdJQzBvTktfWXc.",
+        "heading": 142.5,
+        "venue": "Conservatory Building East",
+        "copyright": "© Martina Corradi",
+        "date": "2019-08",
+        "distM": 7.1,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "George Peabody Library",
+          "linkedPanos": [],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      }
+    ],
+    "ebh-388": [
+      {
+        "panoId": "CAoSF0NJSE0wb2dLRUlDQWdJQ2N2Ymlra3dF",
+        "heading": 298.9,
+        "venue": "building 138488339",
+        "copyright": "© Visit Baltimore",
+        "date": "2018-10",
+        "distM": 12.9,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "American Visionary Art Museum",
+          "linkedPanos": [],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      },
+      {
+        "panoId": "CAoSF0NJSE0wb2dLRUlDQWdJREU1N3JEc1FF",
+        "heading": 298.9,
+        "venue": "building 138488339",
+        "copyright": "© John Collins",
+        "date": "2018-02",
+        "distM": 25.5,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "American Visionary Art Museum",
+          "linkedPanos": [],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      }
+    ],
+    "ebh-1": [
+      {
+        "panoId": "CAoSHENJQUJJaENLLVlJZ2VkZnVjT25tY08xMUcyZTA.",
+        "heading": 172.4,
+        "venue": "Sallyport",
+        "copyright": "© Trevor Stone (Stonebeard)",
+        "date": "2025-07",
+        "distM": 14.4,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "Fort McHenry National Monument and Historic Shrine",
+          "linkedPanos": [],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      },
+      {
+        "panoId": "CAoSFkNJSE0wb2dLRUlDQWdJRHJ2dXYxRXc.",
+        "heading": 172.4,
+        "venue": "Commanding Officer's Quarters",
+        "copyright": "© Packin Preacher",
+        "date": "2024-07",
+        "distM": 17.7,
+        "kind": "contributor indoor",
+        "mapsJs": {
+          "status": "OK",
+          "description": "Packin Preacher",
+          "linkedPanos": [
+            "CAoSF0NJSE0wb2dLRUlDQWdJRHJ3ZUNGN1FF",
+            "CAoSF0NJSE0wb2dLRUlDQWdJRHJ2dXYxa3dF"
+          ],
+          "checked": "2026-10-30"
+        },
+        "playable": false,
+        "why": "Maps JS status OK, imagery tiles answer 429 (contributor photosphere)"
+      }
+    ]
+  }
+}

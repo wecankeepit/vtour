@@ -1,0 +1,13 @@
+# Planning, finding stops, tours from open pictures, and the tests.
+numpy
+opencv-python-headless
+pillow
+pyproj
+requests
+scipy
+shapely
+# Only for some parts: reading an OpenStreetMap extract (extract-osm), the MCP server, graded relevance on your own computer, generated clips.
+# osmium
+# mcp
+# onnxruntime
+# replicate

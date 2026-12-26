@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>fake embed (dev)</title>
+<!-- Dev only (?fakeyt=1): a stand-in for the YouTube embed that answers the IFrame API's postMessage
+     protocol as the real player does: after the parent says "listening", it posts infoDelivery messages
+     with currentTime (from the URL's start, advancing in real time), playerState 1 and playbackRate 1,
+     four times a second. Nothing else: the captions checks need no YouTube. -->
+<style>body { margin: 0; background: #222; color: #ddd; font: 14px sans-serif; display: grid; place-items: center; height: 100vh; }</style>
+<div id="t">fake embed</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  const origin = q.get('origin') || location.origin;
+  const start = +(q.get('start') || 0);
+  const t0 = performance.now();
+  let listening = false;
+  const now = () => start + (performance.now() - t0) / 1000;
+  addEventListener('message', (e) => {
+    if (e.origin !== origin) return;
+    let d;
+    try { d = JSON.parse(e.data); } catch { return; }
+    if (d && d.event === 'listening') listening = true;
+  });
+  setInterval(() => {
+    document.getElementById('t').textContent = `fake embed ${now().toFixed(1)} s`;
+    if (listening) parent.postMessage(JSON.stringify({ event: 'infoDelivery', info: { currentTime: now(), playerState: 1, playbackRate: 1 } }), origin);
+  }, 250);
+</script>
