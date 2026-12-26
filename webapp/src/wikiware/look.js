@@ -160,9 +160,9 @@ function lineOf(el, words = 'controls', most = 60) {
 
 /**
  * An outline of what the page shows. `host` is left out; what matches `closed` is named and not opened, for parts that
- * repeat others or hold what visitors wrote.
+ * repeat others or hold what visitors wrote. `theme`: what the page looks like now, dark or light.
  */
-function outline({ host = null, words, closed = '' } = {}) {
+function outline({ host = null, words, closed = '', theme = '' } = {}) {
   const lines = [];
   const walk = (el, depth) => {
     if (el === host || el.tagName === 'WIKIWARE-ANSWERS' || lines.length > 260 || depth > 22 || /^(SCRIPT|STYLE|NOSCRIPT|IFRAME|svg|path)$/.test(el.tagName)) return;
@@ -174,7 +174,7 @@ function outline({ host = null, words, closed = '' } = {}) {
     for (const child of el.children) walk(child, depth + 1);
   };
   const root = document.documentElement;
-  lines.push(`window ${innerWidth}x${innerHeight}, html${root.dataset.theme ? ` data-theme="${root.dataset.theme}"` : ''}${root.className ? ` class="${root.className}"` : ''}`);
+  lines.push(`window ${innerWidth}x${innerHeight}, html${root.dataset.theme ? ` data-theme="${root.dataset.theme}"` : ''}${root.className ? ` class="${root.className}"` : ''}${theme ? `, showing its ${theme} look now` : ''}`);
   walk(document.body, 0);
   return lines.join('\n').slice(0, 24000);
 }

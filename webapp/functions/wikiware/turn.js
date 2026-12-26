@@ -36,7 +36,7 @@ const SAY_CHARS = 12_000;
 const CSS_CHARS = 20_000;
 
 /* What look.js lets through, in words for the model. Change the two together. */
-const CSS = `"css": only the new rules for the last message, added after the page's own and the earlier changes that are still on. Every declaration gets !important by itself, so don't write it. Take selectors from the page below, with special characters escaped. Keep all text readable in the light and the dark theme, links and small labels too, and nothing wider than the screen. Possible are colors, backgrounds and gradients, borders, shadows, fonts and letter sizes, spacing, width, display, flex, order and grid columns, a height only for pictures and text fields, @media, and a new value for one of the page's own named colors (--name). Everything else is dropped: position, z-index, transform, opacity, filter, overflow, transitions, animations, content, negative margins, url(), and selectors with :hover, :focus or :has().`;
+const CSS = `"css": only the new rules for the last message, added after the page's own and the earlier changes that are still on. Every declaration gets !important by itself, so don't write it. Take selectors from the page below, with special characters escaped. A wish is about what the visitor sees: a color or look they name is what the look showing now gets, dark or light, and where the page has both, the other may get its own shade of it. Keep all text readable in both, links and small labels too, and nothing wider than the screen. Possible are colors, backgrounds and gradients, borders, shadows, fonts and letter sizes, spacing, width, display, flex, order and grid columns, a height only for pictures and text fields, @media, and a new value for one of the page's own named colors (--name). Everything else is dropped: position, z-index, transform, opacity, filter, overflow, transitions, animations, content, negative margins, url(), and selectors with :hover, :focus or :has().`;
 const LATER = `"later": true when the wish, or part of it, needs new code (a new button, another behavior). Do now what can be done now, and say in the sentence what remains. Don't promise a date.`;
 const READ = `at most ${MAX_READS} names. Do this whenever the answer depends on how something works and you haven't opened it yet. Before you name a file as the place where something happens, open that file; if it only passes the work on, open the one it passes it to. In your answer, name as the place only a file you have opened.`;
 // A model may say that it changed something and send no change. So it says which of the two it means, and the two must agree.
@@ -48,6 +48,10 @@ const STRANGER = "What follows comes from a stranger's browser, from public file
 // Words that say something was done. With no change beside them, the visitor would look for one in vain.
 const CLAIMS = /^\W*(done\b|(i('ve| have)?|the|your|it|all|both)\b[^.!?\n]{0,80}\b(added|placed|put|changed|made|moved|hidden|hid|removed|replaced|updated|turned|set)\b)/i;
 const CHANGING = /^\W*(please |can you |could you |now |then |also )*(add|put|place|change|make|move|hide|remove|replace|update|turn|set|show|use|give)\b/i;
+
+// No model knows the date: "this year" and "now" depend on it.
+const today = () => `Today is ${new Date().toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "UTC" })}.`;
+const POINTED = `The visitor pointed at one part of the page: it is in <pointed-at>. In their last message "this", "it" and "here" mean that part, and a change goes to it alone unless they ask for more.`;
 
 const text = (x, most) => (typeof x === "string" ? x.slice(0, most) : "");
 
@@ -96,6 +100,8 @@ function buildPrompt({ messages, instructions, context = [], files = [], web = n
         ...[...context, ...attached(files)].filter(([, body]) => body).map(([name, body, note]) => `<${name}${note ? ` note=${JSON.stringify(note)}` : ""}>\n${body}\n</${name}>`),
         opened,
         `<conversation>\n${messages.map((m) => `${m.role === "assistant" ? "YOU" : "VISITOR"}: ${m.content}`).join("\n")}\n</conversation>`,
+        today(),
+        context.some(([name, body]) => name === "pointed-at" && body) && POINTED,
         `Now answer the last message with one JSON object. ${KIND}${mayRead ? "" : ` You have opened all you can: "read" is no longer possible.`}${told ? `\nYour last answer couldn't be used: ${told}` : ""}`,
     ].filter(Boolean).join("\n\n");
 }

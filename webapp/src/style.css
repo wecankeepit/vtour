@@ -446,6 +446,9 @@ a#credit { text-decoration: none; }
 a#credit[href]:hover { color: #fff; text-decoration: underline; }
 #lib-about { max-width: 44em; line-height: 1.5; }
 #lib-about a { color: inherit; }
+/* The prompt box's round button for the answers: clear of the picture's credit; on a touch screen between Back and Walk. */
+html { --wikiware-bubble-right: calc(100% - 56px); }
+html:has(body.touch) { --wikiware-bubble-right: calc(100% - 163px); }
 #tour-words { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The captions band: under the picture, above the bar, never over the embed (YouTube's terms). */
