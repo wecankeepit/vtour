@@ -286,13 +286,12 @@ function mount(options) {
       html.style.setProperty('--wikiware-room', `${tall}px`);
       if (room === 'page') html.style.setProperty('padding-bottom', `${tall}px`, 'important');
     }
-    if (target) frameOn(target);
   }
   const look = () => { recheck(); dress(); sit(); place(); };
   let timer;
   const soon = () => { clearTimeout(timer); timer = setTimeout(look, 160); };
   addEventListener('resize', soon);
-  addEventListener('scroll', () => { if (target) frameOn(target); soon(); }, { capture: true, passive: true });
+  addEventListener('scroll', soon, { capture: true, passive: true });
   window.visualViewport?.addEventListener('resize', place);
   window.visualViewport?.addEventListener('scroll', place);
   new ResizeObserver(place).observe(host);
@@ -476,16 +475,22 @@ function mount(options) {
   // ---- Pointing at a part of the page -----------------------------------
   let target = null, stopPointing = null;
   const frame = $('.frame'), pointer = $('.point');
+  let framed = '';
   const frameOn = (el) => {
-    frame.hidden = !el;
+    frame.hidden = !el?.getClientRects().length;
     if (!el) return;
     const r = el.getBoundingClientRect();
     // Fixed inside a fixed box: counted from the window all the same.
-    frame.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    const at = `left: ${r.left}px; top: ${r.top}px; width: ${r.width}px; height: ${r.height}px;`;
+    if (at !== framed) frame.style.cssText = framed = at;
   };
+  // The page may move its parts for many reasons, some with a transition: the frame goes along until the part is let go.
+  let following = 0;
+  const follow = () => { cancelAnimationFrame(following); if (!target) return; frameOn(target); following = requestAnimationFrame(follow); };
   function aimAt(el) {
     target = el;
     frameOn(el);
+    if (el) requestAnimationFrame(follow);
     $('.point span').textContent = el ? 'Not this' : 'Point at it';
     pointer.classList.toggle('on', !!el);
   }
