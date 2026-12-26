@@ -48,10 +48,11 @@ class OpenTour(unittest.TestCase):
         self.assertAlmostEqual(st["heading"], 90.0, delta=0.5)
         self.assertEqual(st["narrationS"], 10.0)
 
-    def test_a_stop_can_name_its_picture(self):
+    def test_a_stop_can_name_its_picture_and_heading(self):
         ps = self.choose(WALK, spacingM=7)
         stop = {"title": "Tower", "lat": ps[2]["lat"], "lon": 2.001, "text": "word"}
         self.assertEqual(T.stops_of({"stops": [{**stop, "picture": ps[4]["id"]}]}, ps)[0]["pano"], 4)
+        self.assertEqual(T.stops_of({"stops": [{**stop, "heading": 12.5}]}, ps)[0]["heading"], 12.5)
         with self.assertRaisesRegex(SystemExit, "not on the walk"):
             T.stops_of({"stops": [{**stop, "picture": "p1"}]}, ps)
 

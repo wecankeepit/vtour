@@ -62,7 +62,12 @@ export default defineConfig(({ command }) => ({
     demo && {
       name: 'vtour-demo-tours',
       apply: 'build',
+      // Its page says nothing of a private app, and search engines may list it.
+      transformIndexHtml: (html) => html.replace(/ *<p>Private\..*?<\/p>\n/, '').replace(/ *<meta name="robots".*?>\n/, ''),
       closeBundle() {
+        const app = path.resolve(here, 'dist-demo', 'manifest.webmanifest');
+        const words = { name: 'vtour', short_name: 'vtour', description: 'Any two places, one guided walk: the public example.' };
+        fs.writeFileSync(app, JSON.stringify({ ...JSON.parse(fs.readFileSync(app, 'utf8')), ...words }, null, 2));
         // Only tours whose every picture carries its maker and an open licence.
         const tours = JSON.parse(fs.readFileSync(path.join(dataDir, 'index.json'), 'utf8'));
         const out = path.resolve(here, 'dist-demo', 'tour-data');

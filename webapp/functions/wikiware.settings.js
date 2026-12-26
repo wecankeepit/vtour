@@ -28,7 +28,7 @@ and a visitor can't make a tour here; for that, one runs a copy of the code, whi
 
 The page has two places, chosen at the top: Library (#library, a card per tour) and Player (#app), at the address #play. In the player the visitor walks with the up and down arrows or rides \
 (M switches, + and - set the speed, space pauses), drags to look around, and sees the stop's name and story (#stoplabel), a small map of the route (#minimap, a canvas), \
-whose picture it is (#credit) and a status line (#hud). ? opens the help and settings (#panel).`,
+whose picture it is (#credit) and a status line (#hud). The whole tour in words, all stops with their stories, stands out of sight in #tour-words for screen readers. ? opens the help and settings (#panel).`,
         look: "The accent color is --accent on :root; the street picture and the map are canvases, so CSS can't change what is drawn in them. The map (#minimap, square to 4:3, in the lower right corner) grows with width and height, both with !important.",
     },
 };

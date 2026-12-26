@@ -160,6 +160,7 @@ async function startPlayer() {
     const fx = (await import('../dev/fixtures/stop-videos.json')).default;
     if (fx.slug === slug) for (const st of man.stops || []) Object.assign(st, fx.stops[st.title] || {});
   }
+  if (DEMO) (await import('./demo.js')).tourWords(man);
   // A tour may have no drone film (drone null, hasDrone false) and no minimap (minimap null); a
   // manifest without hasClips / hasDrone (Mount Vernon's) has both (docs/VTOUR-GENERATE.md).
   const hasDrone = man.hasDrone !== false && !!man.drone;

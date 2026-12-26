@@ -28,3 +28,13 @@ export function startDemo() {
     suggestions: ['Where does this tour go?', 'Make the map bigger', 'How does vtour pick its stops?'],
   });
 }
+
+/** The open tour in words, out of sight: for screen readers, and for the prompt box, which reads the page's words. */
+export function tourWords(man) {
+  const { length } = man.stops || [];
+  document.getElementById('tour-words')?.remove();
+  document.body.append(el('section', { id: 'tour-words' },
+    el('h2', {}, `The tour now in the player: ${man.title}`),
+    el('p', {}, `${Math.round(man.lengthM)} metres, ${length} stops, in this order:`),
+    el('ol', {}, ...man.stops.map((st) => el('li', {}, `${st.title}. ${st.text}${st.source ? ` (after ${st.source})` : ''}`)))));
+}

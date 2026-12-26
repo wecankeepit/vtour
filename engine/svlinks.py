@@ -154,8 +154,8 @@ def walk(frame, to_lonlat, to_xy, tiles: Tiles, step: float = SEED_STEP_M, corri
         pts.append((float(lat), float(lon)))
 
     def official(rec):
-        # Contributor photospheres ("Photo by: <a business>") link to each other densely (577 of 806 on the
-        # Pacific Street Rail): the run rule never picks them, so the walk neither keeps nor expands them.
+        # Contributor photospheres ("Photo by: <a business>") link to each other densely (577 of 806 on one
+        # Rail): the run rule never picks them, so the walk neither keeps nor expands them.
         return "Google" in (rec.get("copyright") or "")
 
     def inside(rec):

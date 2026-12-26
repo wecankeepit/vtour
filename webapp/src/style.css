@@ -446,6 +446,7 @@ a#credit { text-decoration: none; }
 a#credit[href]:hover { color: #fff; text-decoration: underline; }
 #lib-about { max-width: 44em; line-height: 1.5; }
 #lib-about a { color: inherit; }
+#tour-words { position: fixed; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 /* The captions band: under the picture, above the bar, never over the embed (YouTube's terms). */
 .vw-band { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #0b0c0e; border-top: 1px solid #23242a;

@@ -9,8 +9,9 @@ programs not to search its map piece by piece; its weekly data file is there for
 
 The plan (JSON): slug, title, from, to ({text}), parts [{sequence, first?, last?}] (Panoramax sequence and picture ids,
 in the order walked; a part whose first comes after its last is walked backwards), spacingM, and stops
-[{title, lat, lon, text, source, sourceUrl, pitch?, picture?}], in any order. A stop is at the picture
-nearest to its place, or at the picture that it names, and looks toward lat, lon. The result is a vtour-package/1, as
+[{title, lat, lon, text, source, sourceUrl, pitch?, picture?, heading?}], in any order. A stop is at the picture
+nearest to its place, or at the picture that it names, and looks toward lat, lon, where its dot stands on the map,
+or to its heading (degrees from north). The result is a vtour-package/1, as
 engine/webexport.py writes it, with no clips, no narration and no film: a stop's text is shown to be read.
 """
 from __future__ import annotations
@@ -140,7 +141,7 @@ def stops_of(plan: dict, panos: list[dict]) -> list[dict]:
                 raise SystemExit(f"{st['title']}: its picture {st['picture']} is not on the walk")
         p = panos[k]
         out.append({"title": st["title"], "s": p["s"], "lat": st["lat"], "lon": st["lon"], "pano": k,
-                    "heading": round(bearing(p["lat"], p["lon"], st["lat"], st["lon"]), 1), "pitch": st.get("pitch", 0.0),
+                    "heading": st.get("heading", round(bearing(p["lat"], p["lon"], st["lat"], st["lon"]), 1)), "pitch": st.get("pitch", 0.0),
                     "text": st["text"], "source": st.get("source"), "sourceUrl": st.get("sourceUrl"),
                     "narration": None, "narrationS": round(max(5.0, len(st["text"].split()) / READ_WPS), 1)})
     out.sort(key=lambda x: x["s"])

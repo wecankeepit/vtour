@@ -490,7 +490,7 @@ function mount(options) {
   const describe = () => {
     if (!target || !target.isConnected) return '';
     const up = [];
-    for (let el = target; el && el !== document.body && up.length < 6; el = el.parentElement) up.push(lineOf(el, words));
+    for (let el = target; el && el !== document.body && up.length < 6; el = el.parentElement) up.push(lineOf(el, words, el === target ? 600 : 60));   // the part itself with all its words: a wish may be about them
     return up.join('\n  inside ');
   };
   function startPointing() {
