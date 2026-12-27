@@ -3,6 +3,7 @@
 
 import { WIKIWARE_SERVER } from './config.js';
 import { el } from './gen/screens.js';
+import { BLOOMWINNOW } from './wikiware/account.js';
 import { startSite } from './wikiware/site.js';
 
 const REPO = 'https://github.com/wecankeepit/vtour';
@@ -23,6 +24,7 @@ export function startDemo() {
   startSite({
     name: 'vtour',
     server: WIKIWARE_SERVER,
+    gateway: BLOOMWINNOW, // the subscriptions a visitor already has
     room: 'site', // the tour fills the window: style.css leaves the box its room
     protect: ['#credit', '#lib-about'], // whose pictures these are
     suggestions: ['Where does this tour go?', 'Make the map bigger', 'How does vtour pick its stops?'],
