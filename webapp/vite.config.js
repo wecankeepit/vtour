@@ -21,7 +21,7 @@ export default defineConfig(({ command }) => ({
   // The hosted frame policy (firebase.json) in dev too: only the youtube-nocookie embed (and Firebase
   // Auth's own frame) may be framed.
   // (dev also 'self': dev/fake-yt.html, the local stand-in for the embed in the captions checks)
-  server: { port: 4177, strictPort: true, host: '127.0.0.1', headers: { 'Content-Security-Policy': "frame-src 'self' https://www.youtube-nocookie.com https://your-project-id.firebaseapp.com" } },
+  server: { port: 4177, strictPort: true, host: '127.0.0.1', headers: { 'Content-Security-Policy': "frame-src 'self' https://www.youtube-nocookie.com https://your-project-id.firebaseapp.com https://bloomwinnow.firebaseapp.com" } },
   preview: { port: 4177, strictPort: true, host: '127.0.0.1' },
   publicDir: 'public', // the web app manifest and its icons (scripts/make-icons.mjs)
   plugins: [

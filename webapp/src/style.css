@@ -130,6 +130,12 @@ body.triptych.droneled #dstage #stoplabel { bottom: calc(28% + 34px); }
 #mmctl.small { gap: 2px; }
 #mmctl.small .mmbtn { width: 17px; height: 13px; border-radius: 3px; }
 #mmctl.small .mmbtn svg { width: 9px; height: 9px; }
+/* Under a finger they are large enough to hit, and hang half below the map so as not to hide more of it. */
+@media (pointer: coarse) {
+  #mmctl.small { gap: 4px; }
+  #mmctl.small .mmbtn { width: 34px; height: 30px; border-radius: 6px; background: rgba(0, 0, 0, 0.7); }
+  #mmctl.small .mmbtn svg { width: 14px; height: 14px; }
+}
 #mmctl .mmbtn[data-nav="play"] .i-play, #mmctl .mmbtn[data-nav="play"].paused .i-pause { display: none; }
 #mmctl .mmbtn[data-nav="play"].paused .i-play { display: block; }
 #mmctl .mmbtn[data-nav="play"] .i-pause { fill: none; }

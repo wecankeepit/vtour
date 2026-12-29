@@ -25,6 +25,7 @@ export function startDemo() {
     name: 'vtour',
     server: WIKIWARE_SERVER,
     gateway: BLOOMWINNOW, // the subscriptions a visitor already has
+    tab: BLOOMWINNOW.tab, // free AI answers in the visitor's own browser when the server can't
     room: 'site', // the tour fills the window: style.css leaves the box its room
     protect: ['#credit', '#lib-about'], // whose pictures these are
     suggestions: ['Where does this tour go?', 'Make the map bigger', 'How does vtour pick its stops?'],

@@ -41,6 +41,7 @@ import {
 } from './input/controls.js';
 
 const $ = (id) => document.getElementById(id);
+const COARSE = !!window.matchMedia?.('(pointer: coarse)').matches; // a finger, not a mouse
 const SETTINGS_KEY = 'vtour.settings.v1';
 const settings = {
   sway: true, swayAmp: 1, arm: true, armAmp: 1, vehicle: true, centred: false, trail: false, figure: false, labels: true, layout: 'sbs', minimap: true, vol: 0.9,
@@ -1709,7 +1710,11 @@ async function start({ man, src, droneTrack, inlay, base }) {
     const spurHud = escapeHtml(spurLine(track, tour.s, Math.sign(tour.v) || v.dir || 1));
     // On a foot spur at its walking pace: says so; once a speed is asked there, that speed.
     const spdText = spurPaced(tour) ? 'walking pace' : speedText(rideEntry(tour));
-    $('hud').innerHTML = tour.mode === 'walk'
+    // On a phone nothing else says how to go: until the first steps are taken, the line says it.
+    const firstSteps = tour.mode === 'walk' && COARSE && tour.s - track.sMin < 5;
+    $('hud').innerHTML = firstSteps
+      ? '<b>Tap</b> to step · <b>hold</b> to walk'
+      : tour.mode === 'walk'
       ? `<b>Walk</b> · ${tour.stepMode === 'stride' ? `stride ${tour.strideM.toFixed(2)} m · ` : 'pano to pano · '}${running(tour) ? `<b>run</b> ${+movePace(tour).toFixed(2)}` : `pace ${+walkPace(tour).toFixed(2)}`} m/s · ${pct}%<span class="keyhint"><br>↑ ↓ ${tour.stepMode === 'stride' ? 'stride (hold to walk)' : 'step'} · +/− pace · Shift run · M ride · ? help</span>`
       : droneLed
         ? `<b>Ride</b> · ${tour.paused || tour.dwell ? `paused (${spdText})` : spdText} · <span class="hud-stop">${spurHud || hudPieces(nextStopLine(track, tour.s, Math.sign(tour.v) || v.dir || 1, tour.v, rideSpeed(tour), { held: heldStopOf(), maxTitle: innerWidth < 600 ? 24 : HUD_TITLE_MAX }))}</span><span class="keyhint"><br>+ − speed · space pause · ? help</span>`
