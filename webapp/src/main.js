@@ -1325,6 +1325,8 @@ async function start({ man, src, droneTrack, inlay, base }) {
     if (ev.type === 'jump' && !ev.photo) photoHeld = null;
     if (ev.type === 'stopArrive') {
       lit.set(ev.stop, now);
+      const here = track.stops.find((x) => x.i === ev.stop);
+      if (here?.title) $('nowat').textContent = `Now at: ${here.title}`;
       // A stop with a default video: its card, and the narration waits for "Read it instead".
       if (stopVid.arrive(track.stops.find((x) => x.i === ev.stop))) {
         tour.holdDwell = true; // the stop holds (Ride too) until the person acts
