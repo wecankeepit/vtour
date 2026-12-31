@@ -26,7 +26,7 @@ const LOOK_EVERY_MS = 2_000;
 const AVOID = ["nvidia/nemotron-3.5-super-vl:free"];
 /* How to order the models for a request. No names stand here: the catalog knows how good each model is and how often it really answered in the
    last 7 days, and is made anew every night. A list of names from December 2026 still put one first after 40 of its 42 calls had failed. */
-/** A short request, such as a change of looks. A failed ask is time a visitor waits, so failures count twice. */
+/** A short request, such as a change of looks: a model that is proven and fast. The best one may give only 20 answers a day to all sites together, and those are kept for CAREFUL. */
 const QUICK = "quick";
 /** The request takes judgment, such as comparing a long page with another: the catalog's own order. */
 const CAREFUL = "careful";
@@ -68,10 +68,21 @@ const answerRate = ({ live }) => ((live?.okAnswers || 0) + 3) / ((live?.okAnswer
 /** A model's worth to a visitor, as the catalog sorts by it: how good it is, times how often it answers. */
 const worth = (m) => (typeof m.iq === "number" ? 0.5 + Math.min(m.iq, 100) / 100 : 0.4) * answerRate(m);
 
+const SCARCE_A_DAY = 100;
+/** Whether a model gives only a few answers a day, wherever it is free. */
+const scarce = (m) => (m.sources || []).filter((s) => s.free).every((s) => s.rpd < SCARCE_A_DAY);
+/** A model's worth when it has to be quick. A failed ask is time a visitor waits, so failures count twice, and a model with few answers so far has yet to prove itself.
+    `medianAnswerS` is how many seconds its good answers took; until the catalog says so, 15. */
+function quickWorth(m) {
+    const { okAnswers = 0, errors = 0, medianAnswerS = 15 } = m.live || {};
+    return worth(m) / answerRate(m) * (okAnswers / (okAnswers + errors + 3)) ** 2 * 30 / (30 + medianAnswerS);
+}
+
 /** Models in the order for a request, QUICK or CAREFUL. One that gave no answer in the last days comes after all that did. */
 function inOrder(models, how) {
-    const value = (m) => worth(m) * (how === QUICK ? answerRate(m) : 1);
-    return [...models].sort((a, b) => Number(b.live?.okAnswers > 0) - Number(a.live?.okAnswers > 0) || value(b) - value(a));
+    const answered = (m) => Number(m.live?.okAnswers > 0);
+    return [...models].sort((a, b) => answered(b) - answered(a) ||
+        (how === QUICK ? Number(scarce(a)) - Number(scarce(b)) || quickWorth(b) - quickWorth(a) : 0) || worth(b) - worth(a));
 }
 
 /** Catalog ids to ask for, best first. `first`: QUICK, CAREFUL, or names that go before the catalog's own order.
