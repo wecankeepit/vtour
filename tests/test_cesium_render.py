@@ -42,6 +42,7 @@ class CesiumRenderTests(unittest.TestCase):
             self.assertAlmostEqual(res["hfovDeg"], 72.04, places=1)
             self.assertFalse(out.exists())
 
+    @mock.patch("engine.cesium_render.has_drawtext", lambda ff: True)  # this form, whatever this computer's ffmpeg can
     def test_render_chunks_resumes_existing_frames_and_burns_credits(self):
         with tempfile.TemporaryDirectory() as tmp:
             p = write_chase_csv(Path(tmp) / "camera-msfs-chase-v2.csv", 10, fps=30)

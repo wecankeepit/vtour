@@ -420,9 +420,9 @@ class Pipeline(unittest.TestCase):
         class Watcher:
             seen = []
 
-            def judge(self, vid, stop, place, window, title=None, lang="en"):
+            def judge(self, vid, stop, place, window, words):
                 self.seen.append(vid)
-                return verdict("subject", 0.9, 55, kind="history")
+                return {**words, "startS": 55}
         with tempfile.TemporaryDirectory() as d:
             data, gem, w = Path(d), self.reader(), Watcher()
             disc = lambda stop, qs: [{"id": i} for i in ["vlog", "tour", "short", "other", "about"]]  # noqa: E731
@@ -437,6 +437,23 @@ class Pipeline(unittest.TestCase):
             self.assertIn(", 1 watched", go(watcher=w)[1])
             self.assertEqual((w.seen, len(gem.api.asked)), (["about"], 1))
             self.assertEqual(SV.load_videos(data, "s")["stops"][0]["videos"][0]["startS"], 55.0)
+
+    def test_a_watcher_takes_away_and_never_adds(self):
+        class Api:
+            def watch(self, url, window, prompt, schema):
+                return json.dumps({"seen": [{"s": 1, "what": "a sign"}], "namedAtS": None, "otherTown": None, "disqualify": None,
+                                   "aiGenerated": False, "spokenLang": None, **self.over})
+        api = Api()
+        words = {"subject": "major part", "aboutShare": 0.4, "samePlace": True, "aiGenerated": False, "startS": 0}
+        see = lambda w=words, **over: (setattr(api, "over", over), SV.Watcher(api).judge("v", STOP, "Baltimore", (0.0, 600.0), w))[1]  # noqa: E731
+        self.assertEqual(see(), words)
+        self.assertEqual(see(namedAtS=43)["startS"], 40.0)
+        self.assertEqual(see({**words, "startS": 120}, namedAtS=43)["startS"], 120)
+        self.assertEqual(see(namedAtS=9000)["startS"], 0)
+        self.assertFalse(see(otherTown="Rome")["samePlace"])
+        self.assertEqual(see(disqualify="advertisement")["disqualify"], "advertisement")
+        with self.assertRaises(RuntimeError):
+            see(seen=[])
 
     def test_stage(self):
         with tempfile.TemporaryDirectory() as d:

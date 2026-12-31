@@ -122,6 +122,11 @@ Make the first key at [bloomwinnow.web.app](https://bloomwinnow.web.app), signed
 program on your computer orders the places, more plainly and without reasons. The stories are read aloud by a voice on your own computer, which is free.
 In Europe, set `JE_REGION=eea`: some free models don't serve it.
 
+With `BLOOMWINNOW_KEY`, a free Google model also watches the best few videos of a tour by their YouTube link, and takes away one that is an advertisement, shows another town or was made by AI.
+Only public videos are sent; Google may use what is sent this way to improve its products. `JE_VIDEO_WATCH=0` stops it, and in Europe it is off.
+
+`python -m tools.check_ai` asks the AI you chose about eight small real questions, one or two of each kind, and shows the answers and how long each took.
+
 ### Setting it up
 
 1. Copy `.env.example` to `.env` and fill in the keys. Work that costs money beyond the limits here is off until you turn it on, and asks before it spends.

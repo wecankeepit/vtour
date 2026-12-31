@@ -31,6 +31,7 @@ WAIT_S = 40            # one request is held this long at most (the service ends
 ASK_S = 15 * 60.0      # one question, queue included
 FREE_MODELS = 4        # free models tried for one question
 FREE_CONTEXT = 100_000
+PLAIN = "Write every text in plain sentences: no links, no source notes, no Markdown.\n\n"
 
 
 def has(name: str) -> bool:
@@ -92,6 +93,41 @@ def bare_json(text: str) -> str:
     return text
 
 
+LINK = r"\[([^\[\]]*)\]\((?:https?://|www\.)[^\s()]*(?:\([^\s()]*\)[^\s()]*)*(?:\s+\"[^\"]*\")?\)"
+
+
+def spoken(text: str) -> str:
+    """An answer's sentence as it is shown and read aloud. Models with web search put their sources in: a link inside a
+    sentence keeps its words, a source note (links in brackets, a bare address) goes, and so do ** and backticks."""
+    was = text
+    text = re.sub(rf"\s*[(（]\s*{LINK}(?:\s*[,;]?\s*{LINK})*\s*[)）]", "", text)
+    text = re.sub(LINK, r"\1", text)
+    text = re.sub(r"\s*[(（]\s*https?://[^\s)）]+\s*[)）]|\s*<?https?://[^\s<>)）]*[^\s<>)）.,;:!?]>?", "", text)
+    text = re.sub(r"\s*(?:【[^】]*†[^】]*】|\ue200.*?\ue201)", "", text)
+    text = re.sub(r"\*\*(\S(?:.*?\S)?)\*\*", r"\1", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    return text if text == was else text.strip()
+
+
+def clean(v):
+    """spoken() on every text in a JSON value; the keys stay."""
+    if isinstance(v, str):
+        return spoken(v)
+    if isinstance(v, list):
+        return [clean(x) for x in v]
+    return {k: clean(x) for k, x in v.items()} if isinstance(v, dict) else v
+
+
+def tidy(text: str, schema) -> str:
+    """A finished answer: the JSON alone where there is one, no links or markup in its texts."""
+    text = bare_json(text)     # a caller without a schema may still have asked for JSON in words
+    try:
+        got = json.loads(text)
+    except ValueError:
+        return text if schema else spoken(text)   # cut off or broken: the caller reads what it can
+    return json.dumps(clean(got), ensure_ascii=False) if isinstance(got, (dict, list)) else text
+
+
 class NoPlan(RuntimeError):
     """The account has no subscription that can answer now."""
 
@@ -109,6 +145,7 @@ class Bloomwinnow:
         self.sleep, self.clock, self.log = sleep, clock, log
         self.model = "free" if free else "bloomwinnow"
         self.models: list[str] | None = None
+        self.last: dict = {}    # who answered the newest question (tools/check_ai.py shows it)
         self.lock = threading.Lock()
 
     def head(self) -> dict:
@@ -132,7 +169,7 @@ class Bloomwinnow:
     def finish(got: tuple[str, dict], schema) -> tuple[str, int, int]:
         text, usage = got
         n = lambda k: int(usage[k]) if isinstance(usage.get(k), (int, float)) else 0  # noqa: E731
-        return (bare_json(text) if schema else text.strip()), n("input_tokens"), n("output_tokens")
+        return tidy(text, schema), n("input_tokens"), n("output_tokens")
 
     def post(self, path: str, body: dict, again: bool) -> tuple[int, dict]:
         """again: the body holds a requestId, so a lost answer may be asked for once more without a second run."""
@@ -164,7 +201,7 @@ class Bloomwinnow:
     def on_plans(self, prompt: str, schema: dict | None) -> tuple[str, dict]:
         # "fast": these are small, plain questions. No plan and no model is named: which one answers is bloomwinnow's.
         need = {"level": "fast", "out": "json" if schema else "text"}
-        body = {"prompt": prompt, "need": need, "requestId": f"vtour-{uuid.uuid4().hex}", "wait": WAIT_S,
+        body = {"prompt": PLAIN + prompt, "need": need, "requestId": f"vtour-{uuid.uuid4().hex}", "wait": WAIT_S,
                 **({"outputSchema": json_schema(schema)} if schema else {})}
         st, got = self.post("/v1/ask", body, again=True)
         if st == 503 or (st == 400 and re.search(r"no plan on the|not paired|bridge", error_words(st, got))):
@@ -175,12 +212,16 @@ class Bloomwinnow:
         if not got.get("answer"):
             errs = "; ".join(str(e.get("error") if isinstance(e, dict) else e) for e in got.get("errors") or [])
             raise RuntimeError(f"bloomwinnow gave no answer ({got.get('reason') or got.get('status')}) {errs}"[:300].strip())
+        self.last = {k: v for k, v in (got.get("answeredBy") or {}).items() if k != "usage"}
         return got["answer"], (got.get("answeredBy") or {}).get("usage") or {}
 
     def watch(self, url: str, window: tuple[float, float], prompt: str, schema: dict) -> str:
-        """One public YouTube video watched on the account's subscriptions (a paid way is never allowed here)."""
+        """One public YouTube video watched by a free Google model: nothing is downloaded and no plan is used. 45 a day for
+        an account. Google may train on what is sent on its free tier, so public videos only, and not for people in the EEA."""
+        if (os.environ.get("JE_REGION") or "").lower() == "eea":
+            raise RuntimeError("free watching is not for the EEA")
         a, b = window
-        body = {"prompt": prompt, "need": {"in": ["text", "video"], "out": "json"}, "outputSchema": json_schema(schema),
+        body = {"kind": "video", "channel": "free", "prompt": prompt, "outputSchema": json_schema(schema),
                 "video": {"url": url, **({"start": int(a)} if a else {}), **({"end": int(b)} if b else {})},
                 "requestId": f"vtour-{uuid.uuid4().hex}", "wait": WAIT_S}
         st, got = self.post("/v1/ask", body, again=True)
@@ -189,7 +230,8 @@ class Bloomwinnow:
         got = self.hold("/v1/ask/video", got["video_id"], got)
         if not got.get("answer"):
             raise RuntimeError(f"bloomwinnow did not watch it ({got.get('reason') or got.get('status')})")
-        return bare_json(got["answer"])
+        self.last = {"model": got.get("model"), "free": True}
+        return tidy(got["answer"], schema)
 
     # -- free models
     def free_models(self) -> list[str]:
@@ -201,6 +243,7 @@ class Bloomwinnow:
         return list(self.models)
 
     def on_free(self, prompt: str, schema: dict | None) -> tuple[str, dict]:
+        prompt = PLAIN + prompt
         if schema:
             prompt += "\n\nAnswer with one JSON value and nothing else, as this JSON Schema says:\n" + json.dumps(json_schema(schema))
         why = "no free model is listed"
@@ -217,6 +260,7 @@ class Bloomwinnow:
             got = self.hold("/v1/runs", got["id"], got)
             text = (got.get("output") or {}).get("text") or ""
             if text.strip():
+                self.last = {"model": model, "free": True}
                 return text, {}
             why = str(got.get("error") or "no text")[:200]
         raise RuntimeError(f"no free model answered: {why}")
@@ -272,7 +316,7 @@ class OpenRouter:
             raise RuntimeError(f"OpenRouter {error_words(st, got)}")
         text = ((got.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
         u = got.get("usage") or {}
-        return bare_json(text), int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
+        return tidy(text, True), int(u.get("prompt_tokens") or 0), int(u.get("completion_tokens") or 0)
 
     def ask(self, prompt: str, schema: dict | None = None, max_out: int = 16384) -> tuple[str, int, int]:
         return self.chat(prompt, schema, max_out)

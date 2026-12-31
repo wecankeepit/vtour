@@ -703,6 +703,7 @@ class RelayAndWorker(unittest.TestCase):
             n = w.run_worker(cfg, 0, Path(t), bucket=w.Bucket("b", run=run), session_factory=Sess, run=run, log=lambda *_: None)
             self.assertEqual(n, 1)                                                           # one chunk, then it leaves
 
+    @mock.patch("engine.cesium_render.has_drawtext", lambda ff: True)  # this form, whatever this computer's ffmpeg can
     def test_the_credit_line_and_the_encode_match_the_pcs(self):
         w = load("worker")
         self.assertEqual(w.best_credit({"Google · A": 1, "Google · B": 3}), "Google · B")

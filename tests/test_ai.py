@@ -87,9 +87,8 @@ class Plans(unittest.TestCase):
         http = Fake((202, {"video_id": "v1", "status": "queued"}), (200, {"finished": True, "answer": '{"a": "x"}'}))
         self.assertEqual(asker(http).watch("https://www.youtube.com/watch?v=abc", (0.0, 600.0), "p", SCHEMA), '{"a": "x"}')
         body = http.calls[0][2]
-        self.assertEqual((body["need"], body["video"]), ({"in": ["text", "video"], "out": "json"},
-                                                         {"url": "https://www.youtube.com/watch?v=abc", "end": 600}))
-        self.assertNotIn("spend", body)
+        self.assertEqual((body["kind"], body["channel"], body["video"]), ("video", "free", {"url": "https://www.youtube.com/watch?v=abc", "end": 600}))
+        self.assertFalse({"spend", "need"} & set(body))
         self.assertIn("/v1/ask/video/v1?", http.calls[1][1])
 
     def test_no_plan_goes_to_free_models_and_stays_there(self):
@@ -108,6 +107,23 @@ class Plans(unittest.TestCase):
             asker(Fake((401, {"error": {"code": "unauthenticated", "message": "no such key"}}))).ask("x")
         self.assertIn("401", str(e.exception))
         self.assertNotIn(KEY, str(e.exception))
+
+
+class Spoken(unittest.TestCase):
+    def test_links_and_marks_go_and_words_stay(self):
+        for was, now in (("It opened in [1890](https://en.wikipedia.org/wiki/A_(b)) here.", "It opened in 1890 here."),
+                         ("A mill. ([en.wikipedia.org](https://en.wikipedia.org/x?utm_source=chatgpt.com))", "A mill."),
+                         ("A mill ([a](https://a.org), [b](https://b.org)) stands.", "A mill stands."),
+                         ("See (https://a.org/x) it.", "See it."), ("A mill, see https://a.org/x.", "A mill, see."),
+                         ("The **old** `mill`.", "The old mill."), ("Old【3†source】 mill.", "Old mill.")):
+            self.assertEqual(A.spoken(was), now)
+        for same in ("[Official] Tour (4K) #paris", "5 * 3 ** 2", "Pier 39 (north side)", " Πύργος "):
+            self.assertEqual(A.spoken(same), same)
+
+    def test_inside_json_and_broken_json(self):
+        self.assertEqual(json.loads(A.tidy('{"a": [{"what": "In [Paris](https://p.org).", "i": 1}]}', SCHEMA)),
+                         {"a": [{"what": "In Paris.", "i": 1}]})
+        self.assertEqual(A.tidy('{"a": [', SCHEMA), '{"a": [')
 
 
 class Router(unittest.TestCase):
