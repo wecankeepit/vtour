@@ -1,0 +1,473 @@
+[
+ {
+  "id": "a001",
+  "date": "2026-10-14",
+  "subject": "human",
+  "text": "The human wants to travel through places that they can’t get to, almost as if they were there. One gives a beginning and an end, and moves along the way between them, on foot or from the air, as quickly as one likes.",
+  "about": [
+   {
+    "project": true
+   }
+  ]
+ },
+ {
+  "id": "a002",
+  "date": "2026-10-14",
+  "subject": "human",
+  "text": "One should be able to say in ordinary words what kind of way it is to be, a pretty walk for example, or a flight over places with a history. Picking out points on a map one by one is tiring.",
+  "about": [
+   {
+    "part": "new-tour"
+   }
+  ]
+ },
+ {
+  "id": "a003",
+  "date": "2026-10-23",
+  "subject": "human",
+  "text": "The journey runs along a fixed way, like a train on its rails. One can look around, but one can’t get lost. If the freedom to look around and a smooth motion can’t both be had, smoothness is more important to them.",
+  "about": [
+   {
+    "part": "walk-ride"
+   }
+  ]
+ },
+ {
+  "id": "a004",
+  "date": "2026-10-30",
+  "subject": "human",
+  "text": "The first films jerk so much that they nearly make one sick. Others managed this better ten years ago with the same kind of pictures, so the human has their methods looked up and tried again.",
+  "about": [
+   {
+    "part": "walk-ride"
+   },
+   {
+    "part": "pictures"
+   }
+  ]
+ },
+ {
+  "id": "a005",
+  "date": "2026-11-05",
+  "subject": "human",
+  "text": "When the motion succeeds at last, the human is delighted. The next thing that they ask for is a small map on the picture, showing where on the whole way one is at the moment.",
+  "about": [
+   {
+    "part": "minimap"
+   }
+  ]
+ },
+ {
+  "id": "a006",
+  "date": "2026-11-06",
+  "subject": "human",
+  "text": "The same way can be seen from the street and from above. The human would like to see both at once and at the same pace, since each explains the other.",
+  "about": [
+   {
+    "part": "drone"
+   },
+   {
+    "part": "street"
+   }
+  ]
+ },
+ {
+  "id": "a007",
+  "date": "2026-11-07",
+  "subject": "human",
+  "text": "The films become a site with controls. In one way of moving, one takes a step with each press of a key. In the other, one glides along at a steady speed that can be changed. It should feel less like watching a film and more like traveling, because one sets the pace oneself.",
+  "about": [
+   {
+    "part": "walk-ride"
+   }
+  ]
+ },
+ {
+  "id": "a008",
+  "date": "2026-11-07",
+  "subject": "human",
+  "text": "Whoever stops can look around in all directions from there, and then go on without any trouble, forward or back.",
+  "about": [
+   {
+    "part": "street"
+   }
+  ]
+ },
+ {
+  "id": "a009",
+  "date": "2026-11-07",
+  "subject": "human",
+  "text": "Everything that has been made stands ready in a library, from which it can be played at any time.",
+  "about": [
+   {
+    "part": "library"
+   }
+  ]
+ },
+ {
+  "id": "a010",
+  "date": "2026-11-07",
+  "subject": "human",
+  "text": "From above one shouldn’t look straight down. The human imagines a small aircraft that follows the traveler at an angle, close enough to recognize things.",
+  "about": [
+   {
+    "part": "drone"
+   }
+  ]
+ },
+ {
+  "id": "a011",
+  "date": "2026-11-11",
+  "subject": "human",
+  "text": "The tour should also work on a tablet, with movements of the fingers that come naturally.",
+  "about": [
+   {
+    "part": "touch"
+   }
+  ]
+ },
+ {
+  "id": "a012",
+  "date": "2026-11-11",
+  "subject": "human",
+  "text": "At a certain corner the street stands still while the flight goes on without it. The human tries the same spot several times until the cause is found.",
+  "about": [
+   {
+    "part": "drone"
+   },
+   {
+    "part": "street"
+   }
+  ]
+ },
+ {
+  "id": "a013",
+  "date": "2026-11-11",
+  "subject": "human",
+  "text": "While walking, one should be able to go faster by holding down another key.",
+  "about": [
+   {
+    "part": "walk-ride"
+   }
+  ]
+ },
+ {
+  "id": "a014",
+  "date": "2026-11-11",
+  "subject": "human",
+  "text": "Making a new tour begins as one would ask for directions, with a place to start from and a place to go to. Next to these there is a field in which one says what the stops should be about. A list of suggestions follows, and only after that does the work begin.",
+  "about": [
+   {
+    "part": "new-tour"
+   }
+  ]
+ },
+ {
+  "id": "a015",
+  "date": "2026-11-17",
+  "subject": "human",
+  "text": "A story read aloud from an encyclopedia seems a little dull to them. Perhaps there is a good film about each stop that is really about that place and doesn’t just mention it in passing. But the stops are to be chosen first, whether or not a film exists.",
+  "about": [
+   {
+    "part": "narration"
+   },
+   {
+    "part": "stops"
+   }
+  ]
+ },
+ {
+  "id": "a016",
+  "date": "2026-11-17",
+  "subject": "human",
+  "text": "Such a film opens right where the place lies in the picture, and can be enlarged from there.",
+  "about": [
+   {
+    "part": "stops"
+   }
+  ]
+ },
+ {
+  "id": "a017",
+  "date": "2026-11-18",
+  "subject": "human",
+  "text": "The human has agreed to the stops and can’t tell whether anything is happening. Before one says yes, it should be clear how long the work will take and what it will cost. And whatever has been broken off should be possible to resume.",
+  "about": [
+   {
+    "part": "new-tour"
+   }
+  ]
+ },
+ {
+  "id": "a018",
+  "date": "2026-11-19",
+  "subject": "human",
+  "text": "On a tour through a foreign country, the names have to be readable too. Whatever is written in another language or script is translated.",
+  "about": [
+   {
+    "part": "labels"
+   }
+  ]
+ },
+ {
+  "id": "a019",
+  "date": "2026-11-19",
+  "subject": "human",
+  "text": "If somebody chooses a stop that lies off the way, the way has to change so that it really leads there. The map, the stops and the films must always refer to the same places.",
+  "about": [
+   {
+    "part": "route"
+   },
+   {
+    "part": "stops"
+   }
+  ]
+ },
+ {
+  "id": "a020",
+  "date": "2026-11-21",
+  "subject": "human",
+  "text": "The highest speed is much too slow for the long stretches. The human settles on five speeds that everybody knows from experience, from walking through driving to flying.",
+  "about": [
+   {
+    "part": "walk-ride"
+   },
+   {
+    "part": "settings"
+   }
+  ]
+ },
+ {
+  "id": "a021",
+  "date": "2026-11-21",
+  "subject": "human",
+  "text": "Two pictures of equal size side by side turn out to be too much. The view from above is given the whole window, and the street and the map become small pictures in the corners.",
+  "about": [
+   {
+    "part": "layout"
+   }
+  ]
+ },
+ {
+  "id": "a022",
+  "date": "2026-11-22",
+  "subject": "human",
+  "text": "The traveler was a little figure at first, or a vehicle. The human would rather see which way they are looking and what part of the street picture that is. They try a cone of light, which has to glide along evenly instead of jumping from picture to picture.",
+  "about": [
+   {
+    "part": "drone"
+   }
+  ]
+ },
+ {
+  "id": "a023",
+  "date": "2026-11-22",
+  "subject": "human",
+  "text": "Between two stops nothing happens for a long time. Small dots with names could appear on the way, both in the view from above and on the street, and whoever clicks one learns more about the place.",
+  "about": [
+   {
+    "part": "labels"
+   }
+  ]
+ },
+ {
+  "id": "a024",
+  "date": "2026-11-22",
+  "subject": "human",
+  "text": "One monument seems to hang in the sky, and the dots in the two pictures don’t agree. On the street there should be only those that can also be found in the other view, and in the same color.",
+  "about": [
+   {
+    "part": "labels"
+   }
+  ]
+ },
+ {
+  "id": "a025",
+  "date": "2026-11-22",
+  "subject": "human",
+  "text": "In the street picture one would sometimes like to turn toward a building. As soon as somebody tries, the picture should jump to the nearest point from which there is a full view all around.",
+  "about": [
+   {
+    "part": "street"
+   }
+  ]
+ },
+ {
+  "id": "a026",
+  "date": "2026-11-22",
+  "subject": "human",
+  "text": "The map and the street picture show nearly the same thing when both are equally large. So the map gets quite small and moves up into a corner. The street comes to the middle below, with another picture on either side that is slightly turned, as if one were sitting among them.",
+  "about": [
+   {
+    "part": "layout"
+   },
+   {
+    "part": "street"
+   },
+   {
+    "part": "minimap"
+   }
+  ]
+ },
+ {
+  "id": "a027",
+  "date": "2026-11-22",
+  "subject": "human",
+  "text": "The little window that opens at a dot should lead further, to an encyclopedia and to a map.",
+  "about": [
+   {
+    "part": "labels"
+   }
+  ]
+ },
+ {
+  "id": "a028",
+  "date": "2026-11-23",
+  "subject": "human",
+  "text": "The cone of light covers too much and might make some people dizzy. In its place comes a small compass at the traveler’s position. A colored arc on it shows how much of the surroundings the street picture takes in.",
+  "about": [
+   {
+    "part": "drone"
+   }
+  ]
+ },
+ {
+  "id": "a029",
+  "date": "2026-11-23",
+  "subject": "human",
+  "text": "All questions are asked at the beginning. Whoever then says yes can go away, and finds the finished tour in the library some hours later.",
+  "about": [
+   {
+    "part": "new-tour"
+   }
+  ]
+ },
+ {
+  "id": "a030",
+  "date": "2026-11-24",
+  "subject": "human",
+  "text": "A pause has to take effect at once, and so does going on. The chosen speed should hold everywhere, also on the short paths that lead away from the street.",
+  "about": [
+   {
+    "part": "walk-ride"
+   }
+  ]
+ },
+ {
+  "id": "a031",
+  "date": "2026-11-24",
+  "subject": "human",
+  "text": "At the little map the human wants buttons like those for playing music, with which one jumps to the next stop or back to the last.",
+  "about": [
+   {
+    "part": "minimap"
+   },
+   {
+    "part": "stops"
+   }
+  ]
+ },
+ {
+  "id": "a032",
+  "date": "2026-11-25",
+  "subject": "human",
+  "text": "Until now the way was laid down first, and stops were sought along it. The human turns this around. The most interesting places in the whole area come first, and then a way through them on which every stop brings one closer to the goal.",
+  "about": [
+   {
+    "part": "route"
+   }
+  ]
+ },
+ {
+  "id": "a033",
+  "date": "2026-11-25",
+  "subject": "human",
+  "text": "They think of very different wishes that this must be able to handle, from curious places that hardly anyone knows to a good and cheap dinner.",
+  "about": [
+   {
+    "part": "route"
+   },
+   {
+    "part": "new-tour"
+   }
+  ]
+ },
+ {
+  "id": "a034",
+  "date": "2026-11-25",
+  "subject": "human",
+  "text": "The map that one is shown before agreeing should draw the way as it will really run, and only the stops that have been chosen.",
+  "about": [
+   {
+    "part": "route"
+   },
+   {
+    "part": "new-tour"
+   }
+  ]
+ },
+ {
+  "id": "a035",
+  "date": "2026-11-26",
+  "subject": "human",
+  "text": "How high should one fly? The human doesn’t want to decide this by what is prettiest. What counts is which mixture of views, names and stories leaves somebody with the feeling of having understood a place.",
+  "about": [
+   {
+    "part": "drone"
+   },
+   {
+    "part": "narration"
+   }
+  ]
+ },
+ {
+  "id": "a036",
+  "date": "2026-11-26",
+  "subject": "human",
+  "text": "For places about which nobody has made a film, one could be produced. It should tell more than an encyclopedia does. The human likes the idea that one never knows beforehand in what form a stop will present itself.",
+  "about": [
+   {
+    "part": "stops"
+   }
+  ]
+ },
+ {
+  "id": "a037",
+  "date": "2026-11-27",
+  "subject": "human",
+  "text": "Street pictures don’t all have to come from one source. Where others have taken some and given them away freely, those are used first, provided that one doesn’t notice the change.",
+  "about": [
+   {
+    "part": "pictures"
+   }
+  ]
+ },
+ {
+  "id": "a038",
+  "date": "2026-11-27",
+  "subject": "human",
+  "text": "Hardly anyone stops everywhere to look around. So only the view ahead is loaded in advance, and the rest when somebody actually stops.",
+  "about": [
+   {
+    "part": "street"
+   },
+   {
+    "part": "pictures"
+   }
+  ]
+ },
+ {
+  "id": "a039",
+  "date": "2026-11-30",
+  "subject": "human",
+  "text": "A traveler who is only a compass may also leave the road, which looked odd for a vehicle. That makes complicated detours unnecessary. The way becomes simpler, and at each stop the view from above has the place itself in its middle.",
+  "about": [
+   {
+    "part": "route"
+   },
+   {
+    "part": "stops"
+   }
+  ]
+ }
+]

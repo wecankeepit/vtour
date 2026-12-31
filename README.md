@@ -13,7 +13,7 @@ Try it: [vtour-wecankeepit.web.app](https://vtour-wecankeepit.web.app), a small 
 ## What is in this copy
 
 This is a copy of the working code without its keys, accounts and addresses. It is what one person built for their own use on a Windows PC, so expect to
-adapt it. It leaves out the tours themselves, some experiments, and a private search service (Parallel, an ordinary paid one, takes its place). Comments
+adapt it. It leaves out the tours themselves and some experiments. Its web lookups run through your own [onebrowser](https://github.com/wecankeepit/onebrowser). Comments
 that name a file in `docs/` or `qa/` point to notes that aren't here either.
 
 ```
@@ -69,7 +69,50 @@ It is written for Windows with an NVIDIA graphics card; the planning part and th
 3. Make a Firebase project with Google sign-in, Firestore and Storage. Put its settings in `webapp/src/config.js`, replace `your-project-id`, and put
    your address for `you@example.com` in the two rules files and in `config.js`: only that account can open the app.
 4. `cd webapp && npm install && npm run build && firebase deploy`.
-5. `python -m engine.tourd` on the PC, signed in with `gcloud`. Ask for a tour in the app, and it starts.
+5. Switch on what you want in the terminal, then start the runner there, signed in with `gcloud`: `python -m engine.tourd`. Ask for a tour in the app,
+   and it starts. The switches, in PowerShell: `$env:JE_PARALLEL = '1'` for Parallel, and the three for onebrowser below.
+
+## Looking things up through your own onebrowser
+
+Open map data can't say which diner is loved or which odd little place is worth a stop. For that the engine can ask
+[onebrowser](https://github.com/wecankeepit/onebrowser), which opens a few pages in a Chrome of its own on your Mac or Linux computer: Google results that name
+a place, Atlas Obscura's lists for the towns along the way, and Google's video results for each stop. All of it is off until you switch it on.
+
+**What the sites say.** [Google's terms](https://policies.google.com/terms) don't allow automated access that goes against the instructions its pages give
+to machines, and [those](https://www.google.com/robots.txt) close its search pages to programs. [Atlas Obscura's terms](https://www.atlasobscura.com/terms)
+allow personal, noncommercial use and no copying; the engine keeps a place's name, position and the list's address, never its text in a tour. Whether you
+switch these on is between you and them. Parallel is a paid service made to be asked by programs, and can do part of the same work.
+
+1. In your Firebase project, make a second Firestore database called `onebrowser`, closed to browsers (rules that allow nothing). Optionally add a TTL
+   policy on the field `expireAt` of the collection group `requests`, so that old requests are deleted.
+2. Make a service account that may read and write that database only (role Cloud Datastore User, with a condition on the database), and save its key on the
+   computer that runs onebrowser as `~/.config/onebrowser/vtour-queue.json`, readable by you alone (`chmod 600`).
+3. In onebrowser's settings, `~/.config/onebrowser/profiles.yaml`, let its signed-out Chrome be used, and add the queue. Then restart onebrowser.
+
+   ```yaml
+   profiles:
+     - { id: anon, class: anon, cdp_port: 7710, reachable_by_consumers: true }
+   consumers:
+     vtour:
+       enabled: true
+       project_id: your-project-id
+       database: onebrowser
+       credentials: "file:/full/path/to/.config/onebrowser/vtour-queue.json"
+       routes: [health, search, fetch, resolve, videos]
+       profiles: [anon]
+   ```
+
+4. On the PC, before starting the runner:
+
+   ```powershell
+   $env:JE_ONEBROWSER_PROJECT = 'your-project-id'
+   $env:JE_ONEBROWSER_DB = 'onebrowser'
+   $env:JE_WEBLOOKUP = '1'      # Google results and Atlas Obscura, for choosing stops
+   $env:JE_ONEBROWSER = '1'     # Google's video results, for the videos at a stop
+   ```
+
+The engine waits between requests, stops for the rest of a tour when a site asks whether it is a person, and refuses to send anything that looks like an email
+address or a phone number. With `JE_PARALLEL` on as well, videos fall back to Parallel when onebrowser doesn't answer.
 
 Tests: `python -m unittest tests.test_seedroute` (one file at a time) and, in `webapp/`, `npm test`.
 

@@ -42,8 +42,8 @@ class Switch(Base):
             lk, http, _ = self.make(d, on=False)
             self.assertEqual(lk.places("restaurant", "Pasadena, CA")["error"]["code"], "off")
             self.assertEqual(http.calls, [])
-            with mock.patch.dict("os.environ", {"JE_PARALLEL": ""}):
-                self.assertFalse(W.ParallelLookup(Path(d)).on)
+            with mock.patch.dict("os.environ", {"JE_PARALLEL": "", "JE_WEBLOOKUP": "1"}):
+                self.assertFalse(W.ParallelLookup(Path(d)).on)       # onebrowser's switch does not turn this on
 
     def test_a_missing_key_is_not_available_and_never_named_by_value(self):
         with tempfile.TemporaryDirectory() as d:
@@ -383,6 +383,17 @@ class NamesAndWarnings(unittest.TestCase):
         p = SW.parallel_criteria(plan, [{"id": "x", "parallel": {"priceLevel": 1, "rating": "great"}}])
         self.assertIn("The chain list is only as good as the map's brand tags", p["warning"])
         self.assertIn("The grade sorts before the score", p["warning"])
+
+
+class Provider(unittest.TestCase):
+    def test_choice_by_config(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertIsInstance(W.provider("onebrowser", Path(d)), W.Lookup)
+            self.assertIsInstance(W.provider("parallel", Path(d)), W.ParallelLookup)
+            with mock.patch.dict("os.environ", {"JE_LOOKUP_PROVIDER": "parallel"}):
+                self.assertIsInstance(W.provider(data=Path(d)), W.ParallelLookup)
+            with self.assertRaises(ValueError):
+                W.provider("serper", Path(d))
 
 
 if __name__ == "__main__":

@@ -6,7 +6,7 @@ docs/VTOUR-GENERATE.md ("Area-first stop candidates in the request").
 seed() runs, in order: the area (engine/seedarea.py), the plan (one cached grader-model call per prompt), the
 candidates from the whole area (OSM, Wikidata, Wikipedia; or the plan's own kinds from OSM), English names, the
 plan checked against the data, each place's position along the direct route, the free scoring (MiniLM, under
-cpu.lock), the lookups when the plan asks for what open data cannot judge (Parallel, behind its own
+cpu.lock), the lookups when the plan asks for what open data cannot judge (onebrowser and Parallel behind their own
 switches and caps; engine/seedweb.py), the letter grader on the free top 80, the signal places and the best near the
 direct route, under the standing caps, then the final order. Nothing waits on a lookup or a cap: a stage skipped or
 cut short is named in `warnings`.
@@ -207,6 +207,7 @@ def run_lookups(kind: str, e, cands: list[dict], plan: dict, notes: dict, data: 
     Returns {ran, summary, lookup?}."""
     from . import seedweb as SW
     from . import weblookup as WL
+    from .tourroute import _nominatim
     web: dict = {}
     notes["web"] = web
     try:
@@ -224,8 +225,20 @@ def run_lookups(kind: str, e, cands: list[dict], plan: dict, notes: dict, data: 
                 warnings.append(f"Parallel lookups cut short: {s.get('held', 0)} held (cache only), {s.get('capped', 0)} "
                                 f"capped, stopped by {s.get('stoppedBy') or 'nothing'}")
             return {"ran": True, "lookup": lk, "summary": {"provider": "parallel", **s}}
-        warnings.append(f"web lookups ({kind}) skipped: this copy has no source for them")
-        return {"ran": False, "summary": {"provider": kind, "stoppedBy": "off"}}
+        lk = WL.Lookup(data)
+        if not lk.on:
+            warnings.append(f"web lookups ({kind}) skipped: onebrowser lookups are switched off (JE_WEBLOOKUP)")
+            return {"ran": False, "summary": {"provider": "onebrowser", "stoppedBy": "off"}}
+        geocode = lambda text: _nominatim(text, False)  # noqa: E731  (Nominatim's generic User-Agent, cached a year)
+        if kind == "atlas":
+            cands.extend(SW.atlas_stage(cands, e, towns, lk, geocode, web))
+        else:
+            SW.search_stage(cands, towns, plan.get("prompt") or "", lk, geocode, web)
+        s = lk.summary()
+        if s.get("held") or s.get("paced") or s.get("stoppedBy"):
+            warnings.append(f"web lookups ({kind}) cut short: {s.get('held', 0)} held (cache only), {s.get('paced', 0)} "
+                            f"paced, stopped by {s.get('stoppedBy') or 'nothing'}")
+        return {"ran": True, "summary": {"provider": "onebrowser", **{k: v for k, v in s.items()}}}
     except Exception as ex:  # a lookup never fails the request
         warnings.append(f"web lookups ({kind}) failed: {type(ex).__name__}: {str(ex)[:160]}")
         return {"ran": False, "summary": {"provider": kind, "stoppedBy": "error"}}
@@ -275,7 +288,7 @@ def seed(*, frm: dict, to: dict, full_latlon: list, direct_m: float, direct_s: f
     lookups = None
     kind = which_lookup(plan, web)
     if kind:
-        say("lookup", "Parallel" if kind == "parallel" else kind)
+        say("lookup", "Parallel" if kind == "parallel" else "onebrowser")
         tw = towns
         if tw is None:
             try:

@@ -1679,8 +1679,8 @@ class DroneLed(unittest.TestCase):
 
 
 class VideosReopen(unittest.TestCase):
-    """A videos stage skipped as "no video source" runs on the next Go once a source is configured (switched on
-    after the request first ran); other skips are kept."""
+    """A videos stage skipped as "no video source" runs on the next Go once a source is configured (onebrowser
+    was switched on after the request first ran); other skips are kept."""
 
     def setUp(self):
         from engine import tourroute

@@ -420,8 +420,167 @@ class Pipeline(unittest.TestCase):
 
 
 
-class Discovery(unittest.TestCase):
-    def test_parallel_discover_extracts_ids_only(self):
+class FakeQueue:
+    """onebrowser's side of the Firestore queue. `answers` is a list of envelopes (or None: never claimed) given to
+    successive documents. Records every write and read, and has no query method: only reads by id are possible."""
+
+    def __init__(self, answers):
+        self.answers, self.docs, self.writes, self.reads = list(answers), {}, [], []
+
+    def patch(self, path, fields, mask=None, update_time=None, exists=None):
+        from engine.tourd import enc
+        self.writes.append((path, {k: enc(v) for k, v in fields.items()}, exists))
+        assert exists is False and path not in self.docs, "a finished document is never rewritten"
+        resp = self.answers.pop(0) if self.answers else None
+        self.docs[path] = {"fields": dict(fields), "resp": resp}
+        return {"id": path.rsplit("/", 1)[1], "data": dict(fields), "updateTime": "t"}
+
+    def get(self, path):
+        self.reads.append(path)
+        d = self.docs[path]
+        data = dict(d["fields"])
+        if d["resp"] is not None:
+            data.update(status="done" if d["resp"].get("ok") else "error", response=d["resp"])
+        return {"id": path.rsplit("/", 1)[1], "data": data, "updateTime": "t"}
+
+
+def ok(*ids):
+    return {"ok": True, "engine": "google_videos", "results": [
+        {"position": k + 1, "url": f"https://www.youtube.com/watch?v={i}", "platform": "YouTube"} for k, i in enumerate(ids)]}
+
+
+class OneBrowser(unittest.TestCase):
+    def make(self, d, answers, enabled=True):
+        t = [1_800_000_000.0]
+        said = []
+        q = FakeQueue(answers)
+        ob = SV.OneBrowserDiscover(Path(d), fs=q, enabled=enabled, clock=lambda: t[0],
+                                   sleep=lambda s: t.__setitem__(0, t[0] + s), progress=said.append,
+                                   pace_file=Path(d) / "pace.json")
+        return ob, q, t, said
+
+    def test_own_queue_in_less_half_baked(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob = SV.OneBrowserDiscover(Path(d), enabled=True)
+            with mock.patch("engine.tourd.Firestore") as F:
+                ob._fs()
+            base = F.call_args[0][0]
+            self.assertIn("/projects/your-project-id/databases/(default)/documents", base)
+            self.assertNotIn("googlong", base)
+            self.assertEqual(SV.ONEBROWSER_COLLECTION, "onebrowser/v1/requests")
+
+    def test_switch(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob, q, _, _ = self.make(d, [ok("AAAAAAAAAAA")], enabled=False)
+            self.assertEqual(ob(STOP, ["The Pagoda Baltimore"]), [])
+            self.assertEqual(q.writes, [])
+            with mock.patch.dict("os.environ", {"JE_ONEBROWSER": ""}):
+                self.assertIsNone(SV.default_discover(Path(d)))
+                self.assertFalse(SV.OneBrowserDiscover(Path(d)).enabled)
+            with mock.patch.dict("os.environ", {"JE_ONEBROWSER": "1"}):
+                self.assertIsInstance(SV.default_discover(Path(d)), SV.OneBrowserDiscover)
+
+    def test_document_shape_and_own_reads(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob, q, _, _ = self.make(d, [ok("AAAAAAAAAAA", "BBBBBBBBBBB")])
+            out = ob.search_one("The Pagoda Baltimore")
+            self.assertEqual([o["id"] for o in out], ["AAAAAAAAAAA", "BBBBBBBBBBB"])
+            path, f, exists = q.writes[0]
+            rid = path.rsplit("/", 1)[1]
+            self.assertTrue(path.startswith("onebrowser/v1/requests/vtour_"))
+            self.assertIs(exists, False)
+            self.assertEqual(f["requestId"], {"stringValue": rid})
+            self.assertNotIn("client", f)                             # onebrowser knows who asked by the queue
+            self.assertEqual(f["route"], {"stringValue": "videos"})
+            self.assertEqual(f["status"], {"stringValue": "pending"})
+            self.assertIn("stringValue", f["createdAt"])
+            self.assertIn("stringValue", f["deadlineAt"])
+            self.assertIn("timestampValue", f["expireAt"])           # a Timestamp: googlong's TTL policy reads it
+            body = SV.json.loads(SV.json.dumps(f["body"]))["mapValue"]["fields"]
+            params = body.pop("params")["mapValue"]["fields"]
+            self.assertEqual({k: list(v.values())[0] for k, v in body.items()},
+                             {"q": "The Pagoda Baltimore", "page": "1", "gl": "us", "hl": "en", "raw": False})
+            self.assertEqual(params, {"accept_unlinked": {"booleanValue": True}})
+            self.assertEqual(set(q.reads), {path})                    # only our own document, by id
+
+    def test_rate_limited_waits_then_new_id(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob, q, t, said = self.make(d, [{"ok": False, "error": {"code": "rate_limited", "retryAfterSec": 840}},
+                                           ok("AAAAAAAAAAA")])
+            t0 = t[0]
+            out = ob.search_one("q1")
+            self.assertEqual([o["id"] for o in out], ["AAAAAAAAAAA"])
+            self.assertEqual(len(q.writes), 2)
+            self.assertNotEqual(q.writes[0][0], q.writes[1][0])       # a new document, never the old one rewritten
+            self.assertGreaterEqual(t[0] - t0, 840)
+            self.assertTrue(any("waiting 14 min" in s for s in said), said)
+
+    def test_challenge_stops_the_tour(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob, q, _, _ = self.make(d, [{"ok": False, "error": {"code": "challenge", "retryAfterSec": 900}}, ok("A" * 11)])
+            self.assertEqual(ob(STOP, ["a", "b", "c"]), [])
+            self.assertTrue(ob.paused)
+            self.assertEqual(len(q.writes), 1)
+            self.assertEqual(ob.search_one("d"), [])
+            self.assertEqual(len(q.writes), 1)                        # nothing more for this tour
+
+    def test_timeout_one_retry_then_give_up(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob, q, _, _ = self.make(d, [None, None, ok("A" * 11)])
+            self.assertEqual(ob.search_one("q"), [])
+            self.assertEqual(len(q.writes), 2)
+            self.assertIn("timeout", ob.notes[0])
+
+    def test_gap_and_rolling_hour(self):
+        with tempfile.TemporaryDirectory() as d:
+            ob, q, t, said = self.make(d, [ok("A" * 11)] * 25)
+            stamps = []
+            for i in range(21):
+                ob.search_one(f"q{i}")
+                stamps.append(t[0])
+            at = SV.json.loads((Path(d) / "pace.json").read_text())["at"]
+            gaps = [b - a for a, b in zip(at, at[1:])]
+            self.assertTrue(all(g >= SV.ONEBROWSER_GAP_S for g in gaps))
+            self.assertTrue(all(at[i + 20] - at[i] >= 3600 for i in range(len(at) - 20)))  # never 21 in an hour
+            self.assertTrue(any("for a search slot" in s for s in said), said)
+            # The clock is on disk: a new client (another tour) keeps to the same window.
+            ob2, _, _, _ = self.make(d, [ok("B" * 11)])
+            ob2.pace_file = Path(d) / "pace.json"
+            ob2.clock = lambda: t[0]
+            ob2.sleep = lambda s: t.__setitem__(0, t[0] + s)
+            before = t[0]
+            ob2.search_one("q-next")
+            self.assertGreaterEqual(t[0] - before, SV.ONEBROWSER_GAP_S - 1e-6)
+
+    def test_query_budget(self):
+        with tempfile.TemporaryDirectory() as d:
+            items = {f"v{i:010d}": item(f"v{i:010d}", "The Pagoda history") for i in range(12)}
+            yt = SV.YouTube(Path(d), key="k", http=FakeYT(items))
+            stop = {**STOP, "sourceUrl": "https://en.wikipedia.org/wiki/Pagoda_building_(Baltimore)"}
+            # Two variants give 6 that pass the rules: no third search.
+            ob, q, _, _ = self.make(d, [ok(*[f"v{i:010d}" for i in range(3)]), ok(*[f"v{i:010d}" for i in range(3, 6)])])
+            SV.videos_for_stop(stop, [], "Baltimore, Maryland", ["Baltimore"], Path(d) / "a", ob, yt, None, None,
+                               log=lambda *a: None)
+            self.assertEqual(len(q.writes), 2)
+            # Two variants give 2: the third variant is asked.
+            ob, q, _, _ = self.make(d, [ok("v0000000006"), ok("v0000000007"), ok("v0000000008")])
+            SV.videos_for_stop(stop, [], "Baltimore, Maryland", ["Baltimore"], Path(d) / "b", ob, yt, None, None,
+                               log=lambda *a: None)
+            self.assertEqual(len(q.writes), 3)
+            self.assertEqual(len(SV.queries(stop, "Baltimore, Maryland")), 3)
+
+    def test_one_variant_first_saves_queries_when_first_enough(self):
+        with tempfile.TemporaryDirectory() as d:
+            items = {f"v{i:010d}": item(f"v{i:010d}", "The Pagoda history") for i in range(6)}
+            yt = SV.YouTube(Path(d), key="k", http=FakeYT(items))
+            stop = {**STOP, "sourceUrl": "https://en.wikipedia.org/wiki/Pagoda_building_(Baltimore)"}
+            ob, q, _, _ = self.make(d, [ok(*[f"v{i:010d}" for i in range(6)])])
+            with mock.patch.dict("os.environ", {"JE_VIDEO_VARIANTS": "1"}):
+                SV.videos_for_stop(stop, [], "Baltimore, Maryland", ["Baltimore"], Path(d) / "one", ob, yt, None, None,
+                                   log=lambda *a: None)
+            self.assertEqual(len(q.writes), 1)
+
+    def test_parallel_discover_extracts_ids_only_and_fallback_handles_paced_and_offline(self):
         class FakeParallel:
             def __init__(self, responses):
                 self.responses = list(responses)
@@ -447,17 +606,30 @@ class Discovery(unittest.TestCase):
             self.assertTrue(all(set(r.keys()) == {"id", "position", "query"} for r in res))
             self.assertEqual(fp.calls[0][2], "fast")
 
-    def test_default_discover_by_config(self):
+            # FallbackDiscover: when primary is paced past max_wait_s (all 20 hourly slots taken),
+            # Parallel serves the query immediately with zero wait.
+            now = 1_700_000_000.0
+            pace = Path(d) / "pace-full.json"
+            pace.write_text(json.dumps({"at": [now - 60 + i for i in range(SV.ONEBROWSER_PER_HOUR)]}), encoding="utf-8")
+            ob = SV.OneBrowserDiscover(Path(d), fs=FakeQueue([]), enabled=True, clock=lambda: now,
+                                       sleep=lambda s: (_ for _ in ()).throw(AssertionError("should not sleep")),
+                                       pace_file=pace, max_wait_s=30.0)
+            fb = SV.FallbackDiscover(ob, pd)
+            out = fb.search_one("Peabody Library Baltimore")
+            self.assertEqual([r["id"] for r in out], ["DDDDDDDDDDD"])
+            self.assertEqual(fb.last_source, "parallel")
+            self.assertEqual(fb.notes, [])
+
+    def test_default_discover_redundancy_matrix(self):
         with tempfile.TemporaryDirectory() as d:
-            for env, kind in (({"JE_PARALLEL": "1", "JE_VIDEO_SOURCE": ""}, SV.ParallelVideoDiscover),
-                              ({"JE_PARALLEL": "", "JE_VIDEO_SOURCE": "parallel"}, SV.ParallelVideoDiscover),
-                              ({"JE_PARALLEL": "1", "JE_VIDEO_SOURCE": "seeds"}, SV.SeedsDiscover)):
-                with mock.patch.dict("os.environ", env):
-                    self.assertIsInstance(SV.default_discover(Path(d)), kind)
-            with mock.patch.dict("os.environ", {"JE_PARALLEL": "1", "JE_VIDEO_SOURCE": ""}):
+            with mock.patch.dict("os.environ", {"JE_ONEBROWSER": "1", "JE_PARALLEL": "1", "JE_VIDEO_SOURCE": ""}):
+                self.assertIsInstance(SV.default_discover(Path(d)), SV.FallbackDiscover)
+                self.assertIsInstance(SV.default_discover(Path(d), no_spend=True), SV.OneBrowserDiscover)
+            with mock.patch.dict("os.environ", {"JE_ONEBROWSER": "", "JE_PARALLEL": "1", "JE_VIDEO_SOURCE": ""}):
+                self.assertIsInstance(SV.default_discover(Path(d)), SV.ParallelVideoDiscover)
                 self.assertIsNone(SV.default_discover(Path(d), no_spend=True))
-            with mock.patch.dict("os.environ", {"JE_PARALLEL": "", "JE_VIDEO_SOURCE": ""}):
-                self.assertIsNone(SV.default_discover(Path(d)))
+            with mock.patch.dict("os.environ", {"JE_ONEBROWSER": "1", "JE_PARALLEL": "", "JE_VIDEO_SOURCE": "parallel"}):
+                self.assertIsInstance(SV.default_discover(Path(d)), SV.ParallelVideoDiscover)
 
     def test_ai_generated_youtube_video_is_screened_out(self):
         good = {"subject": "subject", "kind": "history", "samePlace": True, "aboutShare": 0.9, "aiGenerated": False}

@@ -5,8 +5,8 @@ fixed is the search made, as targeted as possible, so the default play at each s
 that site, not one where it is mentioned in passing, with second and third choices to cycle through.
 
 Pipeline, per stop (each step behind a function so tests use fakes):
-1. discover  candidate YouTube videos (Parallel Search, or hand-picked ids; with no source switched on the
-             stage is "skipped: no video source" and the tour goes on).
+1. discover  candidate YouTube videos (onebrowser's `videos` route, Parallel Search or hand-picked ids:
+             with no source the stage is "skipped: no video source" and the tour goes on).
              Never YouTube Data API search (100 units a search: GEV's quota).
 2. enrich    YouTube Data API videos.list only (1 unit per 50 ids), under a per-day unit ledger.
 3. gate and score with rules ported from godseye (server/providers/recordedVideo/landmarks.js and
@@ -471,9 +471,9 @@ class SeedsDiscover:
 
 
 def source_configured() -> bool:
-    """Whether a discovery source is switched on (Parallel Search, or the hand-picked seeds): without one the stage is
+    """Whether a discovery source is switched on (onebrowser, or the hand-picked seeds): without one the stage is
     skipped as "no video source"."""
-    return parallel_video_enabled() or os.environ.get("JE_VIDEO_SOURCE", "") in ("seeds", "parallel")
+    return onebrowser_enabled() or os.environ.get("JE_VIDEO_SOURCE", "") == "seeds"
 
 
 def parallel_video_enabled() -> bool:
@@ -482,13 +482,26 @@ def parallel_video_enabled() -> bool:
 
 def default_discover(data: Path, no_spend: bool = False):
     """The configured discovery source, or None (the stage is then skipped):
-    - JE_VIDEO_SOURCE=seeds: hand-picked data/videos/seeds.json;
-    - JE_PARALLEL=1 or JE_VIDEO_SOURCE=parallel (unless no_spend): Parallel Search (YouTube URLs only, $0.001 a query)."""
+    - JE_VIDEO_SOURCE=parallel (unless no_spend): Parallel Search directly (YouTube URLs only, $0.001/query).
+    - JE_ONEBROWSER=1 + JE_PARALLEL=1 (unless no_spend): onebrowser first, falling back to Parallel Search
+      whenever onebrowser is offline, challenged, or paced past ONEBROWSER_FALLBACK_WAIT_S.
+    - JE_ONEBROWSER=1 alone: onebrowser on a computer of your own.
+    - JE_PARALLEL=1 alone (unless no_spend): Parallel Search.
+    - JE_VIDEO_SOURCE=seeds: hand-picked data/videos/seeds.json."""
     src = os.environ.get("JE_VIDEO_SOURCE", "")
+    if src == "parallel" and not no_spend:
+        return ParallelVideoDiscover(Path(data))
+    if onebrowser_enabled():
+        if parallel_video_enabled() and not no_spend:
+            return FallbackDiscover(
+                OneBrowserDiscover(Path(data), max_wait_s=ONEBROWSER_FALLBACK_WAIT_S),
+                ParallelVideoDiscover(Path(data)),
+            )
+        return OneBrowserDiscover(Path(data))
+    if parallel_video_enabled() and not no_spend:
+        return ParallelVideoDiscover(Path(data))
     if src == "seeds":
         return SeedsDiscover(Path(data) / "videos" / "seeds.json")
-    if (src == "parallel" or parallel_video_enabled()) and not no_spend:
-        return ParallelVideoDiscover(Path(data))
     return None
 
 
@@ -776,10 +789,176 @@ def run_stage(stops: list[dict], slug: str, data: Path = SHARED / "data", discov
                     + (f"; {capped} not judged: spend cap" if capped else ""))
 
 
-# --- finding videos: Parallel Search ----------------------------------------------------------------------------
+# --- onebrowser: Google's video tab through your own onebrowser -----------------------------------------------
+#
+# The queue is in your own Firebase project, collection onebrowser/v1/requests; onebrowser knows who asked by the queue
+# and keeps its own limits over every queue. Off unless JE_ONEBROWSER=1. The README says how to connect the two.
 
-DEFAULT_VARIANTS, MORE_IF_UNDER = 2, 5   # 2 query variants a stop; extra only under 5 gated
+ONEBROWSER_PROJECT = os.environ.get("JE_ONEBROWSER_PROJECT") or "your-project-id"
+ONEBROWSER_DB = os.environ.get("JE_ONEBROWSER_DB") or "(default)"
+ONEBROWSER_COLLECTION = "onebrowser/v1/requests"
+ONEBROWSER_DEADLINE_S = 10        # deadlineAt: about 10 s after the write (onebrowser's videos budget is 6 s from claim)
+ONEBROWSER_GAP_S = float(os.environ.get("JE_ONEBROWSER_GAP_S") or 10.0)     # at least this between our requests
+ONEBROWSER_PER_HOUR = int(os.environ.get("JE_ONEBROWSER_PER_HOUR") or 20)    # at most this in any rolling hour
+ONEBROWSER_FALLBACK_WAIT_S = float(os.environ.get("JE_ONEBROWSER_FALLBACK_WAIT_S") or 30.0)  # hand off to Parallel if slot is further away
+ONEBROWSER_RATE_RETRIES = 3       # rate_limited: sleep retryAfterSec, new document; at most this many times a query
+DEFAULT_VARIANTS, MORE_IF_UNDER = 2, 5   # 2 query variants a stop (runner overrides to 1 via JE_VIDEO_VARIANTS); extra only under 5 gated
 YT_URL_RE = re.compile(r"(?:youtube\.com/(?:watch\?(?:[^#]*&)?v=|shorts/)|youtu\.be/)([\w-]{11})")
+
+
+def onebrowser_enabled() -> bool:
+    return os.environ.get("JE_ONEBROWSER") == "1"
+
+
+class OneBrowserDiscover:
+    """onebrowser's `videos` route over vtour's own Firestore queue (project your-project-id, database
+    JE_ONEBROWSER_DB), one request at a time: write a new document onebrowser/v1/requests/vtour_..., read that
+    document (by id, nothing else) until `response`, then the next. The document: {route: "videos",
+    body {q, page 1, gl us, hl en, raw false}, requestId (= the doc id), status: "pending", createdAt and
+    deadlineAt (ISO strings), expireAt (a Timestamp, +24 h)}; no `client` field.
+    - rate_limited: wait retryAfterSec, then a new document (a finished one is never rewritten);
+    - challenge: Google is paused for everyone; this tour asks nothing more (`paused`);
+    - timeout or unclaimed at the deadline: one retry with a new document, then that query is given up.
+    Pacing on our own clock, kept on disk across runs and tours: ONEBROWSER_GAP_S between requests and
+    ONEBROWSER_PER_HOUR in any rolling hour. A wait is reported through `progress` ("waiting 14 min for a search
+    slot"); tourd's heartbeat runs on its own thread meanwhile. A repeat query within 24 h is served from the
+    onebrowser's cache, so nothing is added to bust it."""
+
+    name = "onebrowser"
+
+    def __init__(self, data: Path, fs=None, enabled: bool | None = None, clock=time.time, sleep=time.sleep,
+                 progress=None, pace_file: Path | None = None, max_wait_s: float | None = None):
+        self.data, self.fs = Path(data), fs
+        self.enabled = onebrowser_enabled() if enabled is None else enabled
+        self.clock, self.sleep, self.progress = clock, sleep, progress
+        self.pace_file = pace_file or Path(data) / "cache" / "onebrowser-pace.json"
+        self.max_wait_s = max_wait_s
+        self.notes: list[str] = []
+        self.paused = False
+        self.requests = 0
+        self.last_source = "onebrowser"
+
+    def _fs(self):
+        if self.fs is None:
+            from .tourd import Firestore
+            self.fs = Firestore(f"https://firestore.googleapis.com/v1/projects/{ONEBROWSER_PROJECT}/databases/"
+                                f"{ONEBROWSER_DB}/documents")
+        return self.fs
+
+    def _say(self, text: str) -> None:
+        if self.progress:
+            try:
+                self.progress(text)
+            except Exception:
+                pass
+
+    def _wait(self, seconds: float, why: str) -> None:
+        """Sleep, saying so through progress about once a minute."""
+        end = self.clock() + max(0.0, seconds)
+        while True:
+            left = end - self.clock()
+            if left <= 0:
+                return
+            if left > 15:
+                self._say(f"waiting {math.ceil(left / 60)} min {why}")
+            self.sleep(min(left, 60.0))
+
+    def _slot(self) -> bool:
+        """Wait for our next slot (the gap and the rolling hour), then take it on disk.
+        Returns False without waiting when max_wait_s is set and the next slot is further away."""
+        while True:
+            now = self.clock()
+            at = [t for t in _json_load(self.pace_file, {}).get("at", []) if now - t < 3600]
+            wait = 0.0
+            if at:
+                wait = max(wait, ONEBROWSER_GAP_S - (now - at[-1]))
+            if len(at) >= ONEBROWSER_PER_HOUR:
+                wait = max(wait, 3600 - (now - at[-ONEBROWSER_PER_HOUR]) + 1)
+            if wait <= 0:
+                _json_save(self.pace_file, {"at": at + [now]})
+                return True
+            if self.max_wait_s is not None and wait > self.max_wait_s:
+                return False
+            self._wait(wait, "for a search slot")
+
+    def _once(self, q: str) -> dict:
+        """One document: written, then read by its id until it has a response or the deadline (plus a little) passes."""
+        from .tourd import Timestamp, now_iso
+        if not self._slot():
+            return {"ok": False, "error": {"code": "paced", "message": "next onebrowser search slot exceeds max_wait_s"}}
+        now = self.clock()
+        rid = f"vtour_{int(now * 1000):x}{hashlib.sha1(f'{q}|{now}'.encode()).hexdigest()[:10]}"
+        iso = lambda t: datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+        # accept_unlinked (onebrowser's examples/v1): since September Google gives the signed-out profile no destination
+        # links, and without the option such a page fails as parse_failed. A linkless result (url null) carries no
+        # video id here and is skipped by search_one; its resolveToken (4.9) is for a later resolve.
+        doc = {"route": "videos", "body": {"q": q[:300], "page": 1, "gl": "us", "hl": "en", "raw": False,
+                                           "params": {"accept_unlinked": True}},
+               "requestId": rid, "status": "pending", "createdAt": now_iso(),
+               "deadlineAt": iso(now + ONEBROWSER_DEADLINE_S), "expireAt": Timestamp(iso(now + 86400))}
+        path = f"{ONEBROWSER_COLLECTION}/{rid}"
+        fs = self._fs()
+        fs.patch(path, doc, exists=False)
+        self.requests += 1
+        while self.clock() - now < ONEBROWSER_DEADLINE_S + 3:
+            self.sleep(0.5)
+            cur = (fs.get(path) or {}).get("data") or {}
+            if cur.get("response") and cur.get("status") in ("done", "error"):
+                return cur["response"]
+        return {"ok": False, "error": {"code": "timeout", "message": "no response by the deadline"}}
+
+    def request(self, q: str) -> dict:
+        """The response envelope for one query, after the agreed retries."""
+        if not self.enabled:
+            return {"ok": False, "error": {"code": "off", "message": "onebrowser is not switched on (JE_ONEBROWSER=1)"}}
+        if self.paused:
+            return {"ok": False, "error": {"code": "challenge", "message": "paused for this tour"}}
+        timeouts = rate = 0
+        while True:
+            env = self._once(q)
+            if env.get("ok"):
+                return env
+            code = (env.get("error") or {}).get("code")
+            if code == "rate_limited" and rate < ONEBROWSER_RATE_RETRIES:
+                rate += 1
+                self._wait(float((env.get("error") or {}).get("retryAfterSec") or 60), "for onebrowser (rate limited)")
+                continue
+            if code == "timeout" and timeouts < 1:
+                timeouts += 1
+                continue
+            if code == "challenge":
+                self.paused = True  # Google is paused for everyone: this tour asks nothing more
+            return env
+
+    def _extract(self, q: str, env: dict) -> list[dict]:
+        out = []
+        for r in env.get("results") or []:
+            m = YT_URL_RE.search(str(r.get("url") or ""))
+            if m:
+                out.append({"id": m.group(1), "position": r.get("position"), "query": q, "title": r.get("title"),
+                            "channel": r.get("channel"), "durationSec": r.get("durationSec"),
+                            "missingTerms": r.get("missingTerms") or []})
+        return out
+
+    def search_one(self, q: str) -> list[dict]:
+        env = self.request(q)
+        if not env.get("ok"):
+            err = env.get("error") or {}
+            self.notes.append(f"{q!r}: {err.get('code')}")
+            return []
+        self.last_source = "onebrowser"
+        return self._extract(q, env)
+
+    def __call__(self, stop: dict, qs: list[str]) -> list[dict]:
+        out, seen = [], set()
+        for q in qs:
+            if self.paused:
+                break
+            for c in self.search_one(q):
+                if c["id"] not in seen:
+                    seen.add(c["id"])
+                    out.append(c)
+        return out
 
 
 class ParallelVideoDiscover:
@@ -827,6 +1006,59 @@ class ParallelVideoDiscover:
                 out.append({"id": m.group(1), "position": pos, "query": q})
         self.last_source = "parallel"
         return out
+
+    def __call__(self, stop: dict, qs: list[str]) -> list[dict]:
+        out, seen = [], set()
+        for q in qs:
+            if self.paused:
+                break
+            for c in self.search_one(q):
+                if c["id"] not in seen:
+                    seen.add(c["id"])
+                    out.append(c)
+        return out
+
+
+class FallbackDiscover:
+    """Try primary (your own onebrowser) first when awake and unpaced; seamlessly hand off to fallback
+    (Parallel Search) whenever primary times out, hits a challenge, or would wait past max_wait_s."""
+
+    name = "onebrowser+parallel"
+
+    def __init__(self, primary: OneBrowserDiscover, fallback: ParallelVideoDiscover):
+        self.primary = primary
+        self.fallback = fallback
+        self.notes: list[str] = []
+        self.paused = False
+        self.last_source = "onebrowser"
+
+    @property
+    def progress(self):
+        return self.primary.progress
+
+    @progress.setter
+    def progress(self, fn):
+        self.primary.progress = fn
+
+    def search_one(self, q: str) -> list[dict]:
+        if not self.primary.paused:
+            env = self.primary.request(q)
+            if env.get("ok"):
+                self.last_source = "onebrowser"
+                return self.primary._extract(q, env)
+            err_code = (env.get("error") or {}).get("code") or "error"
+        else:
+            err_code = "paused"
+        if not self.fallback.paused:
+            fb_notes = len(self.fallback.notes)
+            res = self.fallback.search_one(q)
+            if len(self.fallback.notes) == fb_notes:
+                self.last_source = "parallel"
+                return res
+        self.notes.append(f"{q!r}: primary:{err_code}, fallback:{self.fallback.notes[-1] if self.fallback.notes else 'paused'}")
+        if self.primary.paused and self.fallback.paused:
+            self.paused = True
+        return []
 
     def __call__(self, stop: dict, qs: list[str]) -> list[dict]:
         out, seen = [], set()

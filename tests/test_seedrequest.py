@@ -1,5 +1,5 @@
 """tourd's area-first candidates stage (engine/seedrequest.py, JE_SEED_MODE=area) with every outside call stubbed:
-no Gemini, no Overpass, no Wikidata, no Parallel, no bucket, no OSRM.
+no Gemini, no Overpass, no Wikidata, no onebrowser, no Parallel, no bucket, no OSRM.
 
     .venv\\Scripts\\python -m unittest tests.test_seedrequest -v
 """
@@ -42,7 +42,7 @@ def seed_out(n: int, text: int = 120, warnings=None) -> dict:
             "area": {"factor": 1.4, "halfWidthM": 300, "outline": [[TT.east(i), TT.north(i % 7)] for i in range(181)]},
             "plan": {**SA.default_plan(), "source": "gemini", "prompt": "history", "stopsWanted": None},
             "sources": {"osm": {"count": n, "list": [1, 2]}, "merge": {"candidates": n}, "web": {"rows": [[1, 2]]}},
-            "lookups": {"provider": "parallel", "searches": 6, "held": 0, "list": ["q"]},
+            "lookups": {"provider": "onebrowser", "searches": 6, "held": 0, "list": ["q"]},
             "warnings": list(warnings or []), "candidates": [row(k, text) for k in range(n)]}
 
 
@@ -305,8 +305,24 @@ PLAN = {**SA.default_plan(), "source": "gemini", "prompt": "quiet old halls", "d
         "criteria": [{"asks": "quiet", "judgedBy": None}], "fame": "neutral"}
 
 
+class FakeLookup:
+    on = True
+
+    def __init__(self, data):
+        pass
+
+    def summary(self):
+        return {"searches": 0, "held": 0}
+
+
+class OffLookup(FakeLookup):
+    on = False
+
+
 @contextlib.contextmanager
-def stubbed(grade=None):
+def stubbed(lookup=FakeLookup, search=None, grade=None):
+    from engine import seedweb as SW
+    from engine import weblookup as WL
     towns = [{"name": "Town", "region": "Maryland", "abbr": "MD", "lat": TT.LAT0, "lon": TT.east(500)}]
 
     def nocpu(owner, purpose):
@@ -318,6 +334,8 @@ def stubbed(grade=None):
         st.enter_context(mock.patch.object(SA, "mean_relevance", lambda topics, texts: [0.5] * len(texts)))
         st.enter_context(mock.patch("engine.tourrank.release", lambda: None))
         st.enter_context(mock.patch.object(SST, "area_towns", lambda *a, **k: towns))
+        st.enter_context(mock.patch.object(WL, "Lookup", lookup))
+        st.enter_context(mock.patch.object(SW, "search_stage", search or (lambda *a, **k: None)))
         st.enter_context(mock.patch.object(SA, "grade_top", grade or (lambda cands, plan, spend=None, case_key=None: {})))
         st.enter_context(mock.patch.object(SR, "request_cpu", nocpu))
         yield
@@ -338,7 +356,7 @@ class Pipeline(unittest.TestCase):
             d = self.run_request(tmp)
             self.assertEqual(d["status"], "candidates_ready")
             self.assertEqual(d["seed"]["plan"]["unjudged"], ["quiet"])
-            self.assertEqual(d["seed"]["lookups"]["stoppedBy"], "off")
+            self.assertEqual(d["seed"]["lookups"]["provider"], "onebrowser")
             ids = [c["id"] for c in d["candidates"]]
             self.assertEqual(len(ids), 61)
             self.assertTrue(all(len(i) <= 40 for i in ids))                 # the long OSM id was shortened
@@ -346,11 +364,19 @@ class Pipeline(unittest.TestCase):
             self.assertEqual(d["candidates"][0]["rank"], 1)
             T.enc(d)
 
-    def test_criteria_without_a_source_are_a_warning(self):
+    def test_failed_lookup_is_a_warning(self):
+        def search(*a, **k):
+            raise TimeoutError("onebrowser did not answer")
         with tempfile.TemporaryDirectory() as tmp:
-            d = self.run_request(tmp)
+            d = self.run_request(tmp, search=search)
             self.assertEqual(d["status"], "candidates_ready")
-            self.assertTrue(any("web lookups (search) skipped" in w for w in d["seed"]["warnings"]))
+            self.assertTrue(any("web lookups (search) failed: TimeoutError" in w for w in d["seed"]["warnings"]))
+
+    def test_switched_off_lookup_is_a_warning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            d = self.run_request(tmp, lookup=OffLookup)
+            self.assertEqual(d["status"], "candidates_ready")
+            self.assertTrue(any("switched off" in w for w in d["seed"]["warnings"]))
 
     def test_capped_grading_is_a_warning(self):
         def grade(cands, plan, spend=None, case_key=None):

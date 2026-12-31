@@ -1,6 +1,6 @@
-"""The web stage of the seeding dry run (engine/seedarea.py): a few web lookups (engine/weblookup.py) after
+"""The web stage of the seeding dry run (engine/seedarea.py): a few onebrowser lookups (engine/weblookup.py) after
 the free ranking and before grading, only when the plan has unjudged criteria or names a web source, and only with
-JE_PARALLEL=1. Two uses (2026-11-25):
+JE_WEBLOOKUP=1. Two uses:
 
 - Atlas Obscura's listing pages for the area's main towns (fetch, settle "scroll"; 4 an hour is the ceiling, so 3
   pages a run). Their place names are matched to our candidates by name near the town; a listed place we do not
@@ -244,7 +244,7 @@ def km(m: float) -> str:
 
 # --- Parallel Places and Decisions (la-dinners-parallel) ---------------------------------------------------------
 #
-# The manager, 2026-11-25: Parallel. Places in advanced mode for
+# Parallel, beside onebrowser. Places in advanced mode for
 # the plan's kinds of place over the area's towns (what in the query, where in the location; "cheap" and "best" left
 # out, as Parallel's guidance says); each place has coordinates, a price level and a rating tier where known. Matched
 # to our candidates by name and nearness, else added as source "parallel" at its own coordinates. Then "cheap" is

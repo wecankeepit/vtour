@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vite';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -68,6 +69,8 @@ export default defineConfig(({ command }) => ({
         const app = path.resolve(here, 'dist-demo', 'manifest.webmanifest');
         const words = { name: 'vtour', short_name: 'vtour', description: 'Any two places, one guided walk: the public example.' };
         fs.writeFileSync(app, JSON.stringify({ ...JSON.parse(fs.readFileSync(app, 'utf8')), ...words }, null, 2));
+        // How vtour came to be, for the question marks beside its parts.
+        execFileSync(process.execPath, ['functions/wikiware/story.js', '../annotations.json', 'story.parts.json', 'dist-demo/story.json'], { cwd: here, stdio: 'inherit' });
         // Only tours whose every picture carries its maker and an open licence.
         const tours = JSON.parse(fs.readFileSync(path.join(dataDir, 'index.json'), 'utf8'));
         const out = path.resolve(here, 'dist-demo', 'tour-data');

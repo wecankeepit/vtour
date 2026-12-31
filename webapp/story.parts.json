@@ -1,0 +1,21 @@
+{
+  "parts": {
+    "site": { "at": "#nav", "name": "vtour", "whole": true },
+    "prompt-box": { "at": "wikiware-box .spot", "side": "after", "name": "the box at the bottom", "control": true, "corner": false },
+    "library": { "at": "#library h1", "side": "after", "name": "the library" },
+    "new-tour": { "at": "#lib-about", "side": "after", "name": "making a new tour" },
+    "street": { "at": "#stage", "name": "the view of the street" },
+    "walk-ride": { "at": "#t-mode", "side": "before", "name": "walking and riding" },
+    "stops": { "at": "#mmctl", "name": "the stops" },
+    "narration": { "at": "#stoptext", "side": "after", "name": "the stories at the stops" },
+    "minimap": { "at": "#minimap", "name": "the little map" },
+    "drone": { "at": ".dlabel", "side": "after", "name": "the view from above" },
+    "layout": { "at": "#t-layout", "name": "the layout" },
+    "settings": { "at": "#panel h2, #panel h3", "side": "after", "name": "the settings" },
+    "touch": { "at": "#t-back", "name": "the movements of the fingers" },
+    "pictures": { "at": "#credit", "side": "before", "name": "the pictures" },
+    "labels": { "name": "the names on the way" },
+    "route": { "name": "the way that is chosen" },
+    "cost": { "name": "what it costs" }
+  }
+}

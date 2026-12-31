@@ -380,7 +380,7 @@ def status_lines(path: Path) -> list[dict]:
 # --- Firestore values ---------------------------------------------------------------------------
 
 class Timestamp(str):
-    """An ISO 8601 UTC string sent as a Firestore timestampValue (for a TTL policy to read)."""
+    """An ISO 8601 UTC string sent as a Firestore timestampValue (onebrowser's expireAt, which its TTL policy reads)."""
 
 
 def enc(v):
@@ -1742,8 +1742,8 @@ class Runner:
 
     def reopen_stale_skips(self, stages: list[dict]) -> list[str]:
         """Stages skipped for want of something that is there now go back to pending, so the next Go runs them:
-        `videos` skipped as "no video source" once a discovery source is configured (one switched on after the
-        request was first run). Any other skip ("not chosen", "continued without it", a
+        `videos` skipped as "no video source" once a discovery source is configured (onebrowser was switched on
+        after the request was first run, 2026-11-18). Any other skip ("not chosen", "continued without it", a
         cancel) is kept. Returns the keys reopened."""
         from . import stopvideos as SV
         reopened = []
