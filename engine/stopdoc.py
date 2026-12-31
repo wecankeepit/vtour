@@ -285,8 +285,12 @@ def fallback_storyboard(sources: dict, style: str) -> dict:
 
 def generate_storyboard(sources: dict, style: str = "archival_doc", *,
                         gemini_key: str | None = None, http_post=None) -> dict:
-    """Ask Gemini Flash for a Nebula-style scene storyboard grounded in `sources`."""
-    key = gemini_key if gemini_key is not None else read_key("GEMINI_API_KEY")
+    """Ask Gemini Flash for a Nebula-style scene storyboard grounded in `sources`. That is paid, so only when Google is named
+    (JE_AI=google); otherwise the storyboard is made from the sources without an AI."""
+    named = (os.environ.get("JE_AI") or "").strip().lower() == "google"
+    key = gemini_key if gemini_key is not None else read_key("GEMINI_API_KEY") if named else ""
+    if not key and gemini_key is None:
+        print("stopdoc: no AI is asked (a paid one only with JE_AI=google); the storyboard is made from the sources alone.")
     if not key:
         return fallback_storyboard(sources, style)
     guide = STYLE_GUIDES.get(style, STYLE_GUIDES["archival_doc"])
