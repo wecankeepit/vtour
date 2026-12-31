@@ -85,7 +85,9 @@ GH_MIN_FREE_MB = 4096  # its 3 GB heap plus headroom (a 16 GB PC shared with Ove
 
 def free_memory_mb() -> int | None:
     if os.name != "nt":
-        return None
+        from . import procs
+        free = procs.free_bytes()
+        return None if free is None else free >> 20
     import ctypes
 
     class MS(ctypes.Structure):
@@ -115,10 +117,11 @@ def ensure_graphhopper(wait_s: int = 300) -> bool:
         return False
     print("[tourroute] starting GraphHopper (3 GB heap)", file=sys.stderr, flush=True)
     (router / "logs").mkdir(exist_ok=True)
+    from . import procs
     with open(router / "logs" / "tourd-graphhopper.log", "ab") as out:
         subprocess.Popen(["java", "-Xmx3g", "-jar", "graphhopper-web-11.1.jar", "server", "config.yml"], cwd=router,
                          stdout=out, stderr=subprocess.STDOUT,
-                         creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+                         **procs.detached())
     for _ in range(wait_s):
         if port_open(8989):
             return True

@@ -1,20 +1,20 @@
 // Probe official Google Street View panos along a list of points with the Maps JS
-// StreetViewService (not billed: no StreetViewPanorama is created). Headless Edge on CDP port
+// StreetViewService (not billed: no StreetViewPanorama is created). A headless browser (browser.mjs) on CDP port
 // 9342 opens player/capture.html on 4174 (browser key) and calls window.__cap.probe.
 //
 //   node player/scripts/sv_probe.mjs <points.json> <out.json> [radius]
 // points.json: [[lat, lng], ...], or ["panoId", ...] for those panos' links (linkInfo).
-import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { startBrowser, stopBrowser } from './browser.mjs';
 
 const [IN, OUT, RADIUS = '15'] = process.argv.slice(2);
 const PORT = 9342;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'je-svprobe-'));
-const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--user-data-dir=${profile}`,
-  `--remote-debugging-port=${PORT}`, '--disable-extensions', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+const edge = startBrowser([`--user-data-dir=${profile}`,
+  `--remote-debugging-port=${PORT}`, '--disable-extensions', '--no-first-run', 'about:blank']);
 let ws, n = 1;
 const pending = new Map();
 const send = (method, params = {}) => new Promise((r) => { const i = n++; pending.set(i, r); ws.send(JSON.stringify({ id: i, method, params })); });
@@ -50,5 +50,5 @@ try {
     googleSourceFilter: r.googleSourceFilter }));
 } finally {
   try { ws?.close(); } catch { /* closed */ }
-  spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
+  await stopBrowser(edge);
 }

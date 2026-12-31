@@ -17,7 +17,8 @@ export function startDemo() {
     el('p', {}, 'This is a small example. The street pictures are by contributors to ', link('https://panoramax.fr', 'Panoramax'),
       ', whose names and licences stand on each picture; here they are made smaller. The little map is made from ',
       link('https://www.openstreetmap.org/copyright', 'OpenStreetMap'), ' data.'),
-    el('p', {}, 'Run your own copy to make tours between any two places: vtour plans the route, finds stops that fit what you ask for, tells their stories and films the way from above. ',
+    el('p', {}, 'Run your own copy to make tours between any two places: vtour plans the route, finds stops that fit what you ask for, tells their stories and films the way from above. It needs a Google account, with billing switched on for Google Maps, and a computer with a good graphics card. ',
+      'For its AI it takes what you already use: onebrowser, OpenRouter or free AI. ',
       link(REPO, 'The code is here.')));
   about.hidden = false;
   if (!WIKIWARE_SERVER) return;

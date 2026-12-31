@@ -99,10 +99,10 @@ def names_prompt(places: list[dict], videos: list[dict], lang: str) -> str:
 def model_names(places: list[dict], videos: list[dict], lang: str, api=None, spend=None) -> tuple[dict, dict, dict]:
     """({place id: name}, {video id: title}, info) in one call to the grader's model; the names are checked
     (placenames.check_name), the titles must be in the viewer's script."""
-    from .graderank import Gemini, Spend, usd
+    from .graderank import Spend, asker, usd
     if not places and not videos:
         return {}, {}, {"calls": 0, "usd": 0.0}
-    api = api or Gemini()
+    api = api or asker()
     spend = spend or Spend(model=api.model)
     prompt = names_prompt(places, videos, lang)
     spend.check(usd(len(prompt) // 3 + 50, 60 * (len(places) + len(videos)) + 100, api.model), "the names")

@@ -322,7 +322,7 @@ class InTourstops(Base):
         super().setUp()
         self.http = None
         self.g = [mock.patch.object(S, "get_ranker", side_effect=lambda prefer=None: ("keyword", K.keyword_relevance, "kw")),
-                  mock.patch.object(G, "Gemini", side_effect=lambda *a, **k: REAL_GEMINI(key=KEY, http=self.http)),
+                  mock.patch.object(G, "asker", side_effect=lambda *a, **k: REAL_GEMINI(key=KEY, http=self.http)),
                   mock.patch.object(G, "Spend", side_effect=lambda *a, **k: REAL_SPEND(self.ledger))]
         for p in self.g:
             p.start()

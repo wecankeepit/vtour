@@ -89,6 +89,8 @@ class CesiumRenderTests(unittest.TestCase):
     def test_drone_backend_and_estimate(self):
         with mock.patch.dict(os.environ, {}, clear=False):
             os.environ.pop("JE_DRONE_BACKEND", None)
+            self.assertEqual(CR.drone_backend(), "cesium")
+        with mock.patch.dict(os.environ, {"JE_DRONE_BACKEND": "airgpu"}):
             self.assertEqual(CR.drone_backend(), "airgpu")
         with mock.patch.dict(os.environ, {"JE_DRONE_BACKEND": "cesium"}):
             self.assertEqual(CR.drone_backend(), "cesium")

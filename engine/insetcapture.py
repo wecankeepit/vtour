@@ -29,6 +29,8 @@ def below_normal() -> None:
         import ctypes
         k32 = ctypes.windll.kernel32
         k32.SetPriorityClass(k32.GetCurrentProcess(), 0x00004000)  # BELOW_NORMAL_PRIORITY_CLASS
+    else:
+        os.nice(10)
 
 
 def inset_pools(SP, reserve: int) -> None:

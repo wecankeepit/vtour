@@ -574,17 +574,10 @@ _FONTS: dict = {}
 
 
 def _font(size: int, bold: bool = False):
-    from PIL import ImageFont
     key = (size, bold)
     if key not in _FONTS:
-        for name in (("arialbd.ttf" if bold else "arial.ttf"), "DejaVuSans.ttf"):
-            try:
-                _FONTS[key] = ImageFont.truetype(name, size)
-                break
-            except OSError:
-                continue
-        else:
-            _FONTS[key] = ImageFont.load_default()
+        from . import fonts
+        _FONTS[key] = fonts.load(size, bold)
     return _FONTS[key]
 
 

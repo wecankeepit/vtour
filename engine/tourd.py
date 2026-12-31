@@ -214,11 +214,8 @@ def proc_created(pid: int) -> int | None:
     if not isinstance(pid, int) or pid <= 0:
         return None
     if os.name != "nt":
-        try:
-            os.kill(pid, 0)
-        except OSError:
-            return None
-        return 0
+        from . import procs
+        return procs.created(pid)
     import ctypes
     k32 = ctypes.windll.kernel32
     h = k32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
@@ -272,9 +269,10 @@ def drop_lock(d: Path, pid: int) -> None:
 
 def scan_tourgen(jobfile: Path) -> list[int]:
     """pids of python processes running `engine.tourgen <jobfile>`: a run started by a tourd from before
-    the lock existed. Windows only (CIM, ~2 s); [] elsewhere or on any failure."""
+    the lock existed. Windows asks CIM (~2 s), Linux and macOS `ps`; [] on any failure."""
     if os.name != "nt":
-        return []
+        from . import procs
+        return sorted(pid for pid, _, cmd in procs.table() if "engine.tourgen" in cmd and str(jobfile) in cmd)
     ps = ("Get-CimInstance Win32_Process -Filter \"Name='python.exe'\" | "
           "Where-Object { $_.CommandLine -like '*engine.tourgen*' } | Select-Object ProcessId, CommandLine | ConvertTo-Json")
     try:
@@ -292,10 +290,8 @@ def kill_tree(pid: int) -> None:
     if os.name == "nt":
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(pid)], capture_output=True)
     else:
-        try:
-            os.kill(pid, 9)
-        except OSError:
-            pass
+        from . import procs
+        procs.kill_tree(pid)
 
 
 def wait_gone(pid: int, created, wait_s: float = STOP_WAIT_S) -> bool:
@@ -1212,7 +1208,7 @@ class Runner:
         if not free:
             self._save(job.id, "ranker-spend.json", {"usd": usd, "at": self.clock()})
         fields["rankerInfo"] = {"used": "minilm" if free else "grades", "asked": req.get("rankerAsked"), "usd": usd,
-                                "fallback": None, "model": None if free else graderank.MODEL, "seed": "area"}
+                                "fallback": None, "model": None if free else spend.model, "seed": "area"}
         timing["candidatesS"] = round(self.clock() - t2, 1)
         timing["totalS"] = round(self.clock() - t0, 1)
         self._save(job.id, "candidates.json", {"candidates": fields["candidates"], "note": fields["candidatesNote"],
@@ -1275,7 +1271,7 @@ class Runner:
 
         def fn(topic, cands, no_spend=False):
             return graderank.relevance(topic, cands, no_spend=no_spend, spend=spend, api=api, texts=texts)
-        return ("grades", fn, f"letter grades with reasons from {graderank.MODEL} on each place's own text"), spend
+        return ("grades", fn, f"letter grades with reasons from {spend.model} on each place's own text"), spend
 
     def ranker_info(self, rid: str, req: dict, res: dict, spend) -> dict:
         """rankerInfo for the request document, and this request's running spend saved beside its other files."""
@@ -1286,9 +1282,8 @@ class Runner:
         if spend is not None:
             usd = round(spend.usd, 6)
             self._save(rid, "ranker-spend.json", {"usd": usd, "at": self.clock()})
-        from . import graderank
         return {"used": used, "asked": req.get("rankerAsked"), "usd": usd, "fallback": ri.get("fallback"),
-                "model": graderank.MODEL if spend is not None else None}
+                "model": spend.model if spend is not None else None}
 
     # -- go
     def jobdir(self, rid: str) -> Path:
@@ -2723,7 +2718,7 @@ class Runner:
             if os.name == "nt":
                 subprocess.run(["taskkill", "/T", "/F", "/PID", str(self.proc.pid)], capture_output=True)
             else:
-                self.proc.kill()
+                kill_tree(self.proc.pid)
 
     # -- loop
     def start_heartbeat(self, interval: float = HEARTBEAT_S, deadline: float = HB_DEADLINE_S) -> threading.Event:
@@ -2859,15 +2854,21 @@ def narrate(stops: list[dict], out: Path, lang: str = "en") -> list[dict]:
     stop, in a voice of that language when one is installed (else the default English voice, noted per clip)."""
     from . import audio
     out.mkdir(parents=True, exist_ok=True)
-    voice, own = audio.voice_for(lang)
+    try:
+        voice, own = audio.voice_for(lang)
+    except audio.NoVoice as e:  # the stops keep their words on the screen, and time to read them
+        log(f"stories without sound: {e}")
+        voice, own = None, True
     res = []
     for i, s in enumerate(stops):
         text = ". ".join(x.strip().rstrip(".") for x in (s.get("title") or "", s.get("blurb") or "") if x.strip()) + "."
-        wav = audio.tts(text, voice)
         dst = out / f"{i:02d}.wav"
-        shutil.copyfile(wav, dst)
+        if voice:
+            shutil.copyfile(audio.tts(text, voice), dst)
+        else:
+            audio.silence(dst, len(text) / 15)
         res.append({"stopId": s["id"], "text": text, "wav": str(dst), "seconds": round(len(audio.read_wav(dst)) / audio.SR, 2),
-                    "lang": lang, "voice": voice, **({} if own else {"voiceNote": f"no {lang} voice installed"})})
+                    "lang": lang, "voice": voice or "none", **({} if own else {"voiceNote": f"no {lang} voice installed"})})
     return res
 
 

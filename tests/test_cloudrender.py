@@ -287,6 +287,7 @@ class Lifecycle(unittest.TestCase):
         names = set(self.gcs.objects)
         self.assertIn("bundle/worker.py", names)
         self.assertIn("bundle/player/scripts/mesh_capture.mjs", names)
+        self.assertIn("bundle/player/scripts/browser.mjs", names)
         self.assertFalse(any(".env" in n or "key" in n.lower() for n in names))
         cfg = json.loads(self.gcs.objects["job.json"])
         self.assertEqual(cfg["quotaProject"], "your-maps-project-id")
@@ -725,8 +726,10 @@ class DriverAndPage(unittest.TestCase):
         src = (ROOT / "player" / "scripts" / "mesh_capture.mjs").read_text(encoding="utf-8")
         self.assertIn("JE_TILES_DEBITED_BY", src)
         self.assertIn("/^cloudrender:[a-z0-9-]{6,40}$/", src)
-        self.assertIn("/usr/bin/google-chrome", src)
-        self.assertIn("--no-sandbox", src)
+        browser = (ROOT / "player" / "scripts" / "browser.mjs").read_text(encoding="utf-8")
+        self.assertIn("./browser.mjs", src)
+        self.assertIn("/usr/bin/google-chrome", browser)
+        self.assertIn("--no-sandbox", browser)
 
     def test_the_workers_page_takes_its_tiles_from_its_own_origin_with_no_key(self):
         page = (ROOT / "player" / "src" / "google3d.js").read_text(encoding="utf-8")

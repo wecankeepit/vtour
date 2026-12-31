@@ -525,10 +525,10 @@ def extracts(lang: str, titles: list[str]) -> dict[str, str]:
 
 def translate_texts(texts: list[str], lang: str, spend, api=None) -> dict[str, str]:
     """{text: the text in the viewer's language}, one call to the grader's model under the caps."""
-    from .graderank import CHARS_PER_TOKEN, Gemini, usd
+    from .graderank import CHARS_PER_TOKEN, asker, usd
     if not texts:
         return {}
-    api = api or Gemini(model=spend.model)
+    api = api or asker(spend.model)
     ln = P.lang_name(lang)
     prompt = (f"Translate each numbered text into {ln}. They describe places along a tour. Keep names, numbers and "
               "units; translate everything else naturally, with nothing added or left out. Return "

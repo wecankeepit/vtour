@@ -620,7 +620,7 @@ def english_names(cands: list[dict], spend=None, api=None, cache: bool = True) -
     got: dict[int, str] = {}
     if todo:
         from . import graderank as G
-        model = (getattr(spend, "model", None) if spend is not None else None) or G.MODEL
+        model = (getattr(spend, "model", None) if spend is not None else None) or G.asker_model()
         uncached: list[tuple[int, dict]] = []
         for i, c in enumerate(todo):
             orig = c["title"]
@@ -646,7 +646,7 @@ def english_names(cands: list[dict], spend=None, api=None, cache: bool = True) -
                       "transliterate the proper names, add nothing. Return {\"names\":[{\"i\":0,\"name\":\"...\"}]}, one "
                       "entry per number.\n\n" + "\n".join(f"{k}: {c['title']}" for k, (_, c) in enumerate(uncached)))
             try:
-                api = api or G.Gemini(model=model)
+                api = api or G.asker(model)
                 spend.check(G.estimate(len(prompt), len(uncached)), "the English names")
                 text, tin, tout = api.ask(prompt, NAMES_SCHEMA, max_out=4000)
                 spend.add(tin, tout)
@@ -963,7 +963,7 @@ def plan_from_prompt(prompt: str, api=None, spend=None, cache: bool = True) -> d
         except (OSError, ValueError):
             pass
     try:
-        api = api or G.Gemini()
+        api = api or G.asker()
         spend = spend or G.Spend()
         p = plan_prompt(prompt)
         spend.check(G.estimate(len(p), 16), "the plan call")

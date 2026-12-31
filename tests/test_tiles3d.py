@@ -286,7 +286,7 @@ class DriverSourceTests(unittest.TestCase):
     def test_the_ledger_is_debited_before_edge_is_launched_in_every_mode(self):
         src = (Path(__file__).resolve().parents[1] / "player" / "scripts" / "mesh_capture.mjs").read_text(encoding="utf-8")
         launch = src[src.index("async function launch()"):]
-        self.assertLess(launch.index("debitRootRequest()"), launch.index("edge = spawn("))
+        self.assertLess(launch.index("debitRootRequest()"), launch.index("edge = startBrowser("))
         self.assertIn("engine.tiles3d", src)
 
     def test_the_tile_cache_is_trimmed_inside_a_job_every_300_views_by_default(self):

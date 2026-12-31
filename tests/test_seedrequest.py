@@ -61,6 +61,8 @@ def routes_for(out: dict, picks=(0, 3, 7), extra=None) -> dict:
 
 
 class Spend:
+    model = "test"
+
     def __init__(self, usd=0.0):
         self.usd = self.start = usd
         self.calls = self.tin = self.tout = 0

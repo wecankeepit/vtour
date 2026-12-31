@@ -1,4 +1,4 @@
-// Phase 7 capture driver: headless Edge (DevTools port 9341) opens
+// Phase 7 capture driver: a headless browser (Edge on Windows, else Chrome: browser.mjs; DevTools port 9341) opens
 // player/capture.html on the dev server (4174, browser key by referrer) and,
 // for each pano id in a job file, shows the pano once and screenshots square
 // 90° views: the six cube faces, one pitched up 45° (under the up face's strip)
@@ -25,11 +25,11 @@
 //
 // job.json: { "face": 1024, "panos": [{ "panoId": "...", "heading": 0 }, ...] }
 // Writes <out-dir>/<panoId>/h<heading>p<pitch>.png and <out-dir>/capture-log.json.
-import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { drawFlags, startBrowser, stopBrowser } from './browser.mjs';
 
 const [mode, arg, outDir, logArg] = process.argv.slice(2);
 // A pano is captured when its stitched jpg is in any package (raw views are disposable once stitched,
@@ -67,10 +67,10 @@ fs.mkdirSync(logDir, { recursive: true });
 // is capped (DISK_CACHE_BYTES) and component updates are off; a capture needs neither.
 const DISK_CACHE_BYTES = 64 * 2 ** 20;
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'je-svcap-'));
-const edge = spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe', ['--headless=new', `--user-data-dir=${profile}`,
-  `--window-size=${W},${H}`, '--ignore-gpu-blocklist', '--use-angle=d3d11', `--remote-debugging-port=${PORT}`, '--disable-extensions',
+const edge = startBrowser([`--user-data-dir=${profile}`,
+  `--window-size=${W},${H}`, '--ignore-gpu-blocklist', ...drawFlags(), `--remote-debugging-port=${PORT}`, '--disable-extensions',
   `--disk-cache-size=${DISK_CACHE_BYTES}`, `--media-cache-size=${DISK_CACHE_BYTES}`, '--disable-component-update',
-  '--disable-background-networking', '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  '--disable-background-networking', '--no-first-run', 'about:blank']);
 let ws;
 let n = 1;
 const pending = new Map();
@@ -248,8 +248,7 @@ try {
   fs.writeFileSync(path.join(logDir, `${mode === 'capture' ? 'capture' : mode}-log.json`), JSON.stringify(log, null, 1));
   console.log(JSON.stringify({ wallS: log.wallS, panos: log.panos.length, requests: counts, state: log.state, errors: errors.slice(0, 5) }));
   try { ws?.close(); } catch { /* closed */ }
-  spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
-  spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${path.basename(profile)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: 'ignore' });
+  await stopBrowser(edge, profile);
   // The profile goes with the run (Edge's files can stay locked for a moment after the kill: retried).
   try {
     fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 500 });

@@ -341,7 +341,8 @@ def _load_font(size: int, bold: bool = False):
     for p in names:
         if Path(p).is_file():
             return ImageFont.truetype(p, size)
-    return ImageFont.load_default()
+    from . import fonts
+    return fonts.load(size, bold)
 
 
 def _download_images(sources: dict, work_dir: Path) -> list[tuple[Path, str]]:

@@ -2,6 +2,7 @@
 No network: every stage's I/O is a fake. python -m unittest tests.test_tourgen"""
 import io
 import json
+import os
 import sys
 import tempfile
 import time
@@ -20,6 +21,13 @@ def rail(n=5, step=6.0):
     return {"slug": "a-to-b", "title": "Alpha Street to Beta Park", "stats": {"lengthM": step * (n - 1)},
             "samples": [{"s": i * step, "lat": 39.29 + i * step / 111000, "lon": -76.6, "heading": 0.0} for i in range(n)],
             "stops": []}
+
+
+def setUpModule():
+    """These tests are about the rented flight, which only JE_DRONE_BACKEND=airgpu asks for (the film from 3D tiles is the default)."""
+    p = mock.patch.dict(os.environ, {"JE_DRONE_BACKEND": "airgpu"})
+    p.start()
+    unittest.addModuleCleanup(p.stop)
 
 
 class Fake(TG.Tour):

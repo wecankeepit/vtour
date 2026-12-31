@@ -18,10 +18,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import time
 from contextlib import contextmanager
 from pathlib import Path
+
+from . import procs
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCKS = Path(os.environ.get("JE_SHARED_ROOT") or ROOT) / "data" / "locks"
@@ -33,12 +36,16 @@ class GpuBusy(RuntimeError):
 
 
 def _alive(pid: int) -> bool:
+    if os.name != "nt":
+        return procs.alive(pid)
     r = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True)
     return str(pid) in r.stdout
 
 
 def other_gpu_jobs() -> list[dict]:
-    """GPU users that may not hold the lock: other street-follow/air renders, splat jobs, the mesh capture page in Edge."""
+    """GPU users that may not hold the lock: other street-follow/air renders, splat jobs, the mesh capture page in the browser."""
+    if os.name != "nt":
+        return _gpu_jobs(_posix_rows(procs.table()))
     ps = ("Get-CimInstance Win32_Process | Where-Object { ($_.Name -eq 'python.exe' -and ($_.CommandLine -like '*engine render*' "
           "-or $_.CommandLine -like '*splat*')) -or ($_.Name -eq 'msedge.exe' -and ($_.CommandLine -like '*mesh.html*' "
           "-or $_.CommandLine -like '*je-mesh*')) } | Select-Object ProcessId, Name, CommandLine | ConvertTo-Json -Compress")
@@ -47,7 +54,22 @@ def other_gpu_jobs() -> list[dict]:
         rows = json.loads(r.stdout) if r.stdout.strip() else []
     except json.JSONDecodeError:
         return []
-    rows = rows if isinstance(rows, list) else [rows]
+    return _gpu_jobs(rows if isinstance(rows, list) else [rows])
+
+
+def _posix_rows(table: list[tuple[int, int, str]]) -> list[dict]:
+    """The same rows from `ps`: this engine's Python jobs and browsers on the capture page's own profile (je-mesh...)."""
+    rows = []
+    for pid, _, cmd in table:
+        exe = cmd.split(" -", 1)[0].rsplit("/", 1)[-1].lower()
+        if exe.startswith("python") and ("engine render" in cmd or "splat" in cmd):
+            rows.append({"ProcessId": pid, "Name": "python.exe", "CommandLine": cmd})
+        elif "je-mesh" in cmd and re.search(r"chrom|edge", exe):
+            rows.append({"ProcessId": pid, "Name": "browser", "CommandLine": cmd})
+    return rows
+
+
+def _gpu_jobs(rows: list[dict]) -> list[dict]:
     me = {os.getpid(), os.getppid()}
     out = []
     for p in rows:

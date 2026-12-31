@@ -1,4 +1,4 @@
-// Phase 9 mesh capture driver: headless Edge (DevTools port 9343) opens
+// Phase 9 mesh capture driver: a headless browser (Edge on Windows, else Chrome: browser.mjs; DevTools port 9343) opens
 // player/mesh.html on a dev server (JE_PLAYER_URL, default
 // http://localhost:4175, browser key by referrer) and, for each view in a job
 // file, sets the camera, waits until the Google 3D Tiles for that view have
@@ -24,12 +24,13 @@
 //   <out-dir>, trims the tile cache (no new root request) and answers one line "@@{json}" per job. "quit" or the
 //   end of stdin closes it. The caller renews the session (closes it and opens another) before Google's three hours
 //   run out; this driver refuses a job after SESSION_HARD_S and says so ("renew").
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { drawFlags, startBrowser, stopBrowser } from './browser.mjs';
 
 const MODES = ['frames', 'ground', 'depth', 'serve'];
 const [mode, arg, out] = process.argv.slice(2);
@@ -115,16 +116,10 @@ function edgeMB() {
 async function launch() {
   debitRootRequest(); // before Edge exists and before any page asks Google for the root
   profile = fs.mkdtempSync(path.join(os.tmpdir(), 'je-meshcap-'));
-  const linux = process.platform !== 'win32';
-  const angle = process.env.JE_ANGLE === 'swiftshader' ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu']
-    : linux ? ['--enable-features=Vulkan', '--use-angle=vulkan', '--enable-gpu'] : ['--use-angle=d3d11']; // (JE_ANGLE=swiftshader: gate 16c)
-  edge = spawn(linux ? (process.env.JE_CHROME || '/usr/bin/google-chrome') : 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    ['--headless=new', ...(linux ? ['--no-sandbox'] : []), `--user-data-dir=${profile}`,
-    `--window-size=${W},${H}`, '--ignore-gpu-blocklist', ...angle,
+  edge = startBrowser([`--user-data-dir=${profile}`,
+    `--window-size=${W},${H}`, '--ignore-gpu-blocklist', ...drawFlags({ heavy: true }),
     `--remote-debugging-port=${PORT}`, '--disable-extensions',
-    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--no-first-run', 'about:blank'],
-    { stdio: 'ignore', detached: linux });
-  edge.on('error', (e) => console.error(e.message));
+    '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--no-first-run', 'about:blank']);
   for (let i = 0; i < 60 && !ws; i += 1) {
     try {
       const page = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find((t) => t.type === 'page');
@@ -291,11 +286,7 @@ try {
   }
   console.log(JSON.stringify(summary(log)));
   try { ws?.close(); } catch { /* closed */ }
-  if (edge && process.platform !== 'win32') {
-    try { process.kill(-edge.pid, 'SIGTERM'); } catch { /* already gone */ }
-  } else if (edge) {
-    spawnSync('taskkill', ['/PID', String(edge.pid), '/T', '/F'], { stdio: 'ignore' });
-    spawnSync('powershell', ['-NoProfile', '-Command', `Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" | Where-Object { $_.CommandLine -like '*${path.basename(profile)}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`], { stdio: 'ignore' });
-  }
+  await stopBrowser(edge, profile);
+  if (profile && process.platform !== 'win32') fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   process.exit(code);
 }

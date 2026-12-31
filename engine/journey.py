@@ -44,6 +44,8 @@ import sys
 import time
 from pathlib import Path
 
+from . import procs
+
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / "data" / "journey-runs"
 RAILS = ROOT / "rails"
@@ -102,7 +104,7 @@ def ensure_graphhopper(run: Run, wait_s: int = 300):
     with open(router / "logs" / "journey-graphhopper.log", "ab") as out:
         subprocess.Popen(["java", "-Xmx3g", "-jar", "graphhopper-web-11.1.jar", "server", "config.yml"], cwd=router,
                          stdout=out, stderr=subprocess.STDOUT,
-                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+                         **procs.detached())
     for _ in range(wait_s):
         if _port_open(8989):
             return
@@ -117,7 +119,7 @@ def ensure_player(run: Run, wait_s: int = 60):
     player = ROOT / "player"
     with open(ROOT / "qa" / "player-dev.log", "ab") as out:
         subprocess.Popen(["node", "node_modules/vite/bin/vite.js"], cwd=player, stdout=out, stderr=subprocess.STDOUT,
-                         creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+                         **procs.detached())
     for _ in range(wait_s):
         if _port_open(4174):
             return
@@ -264,9 +266,10 @@ def main(sentence: str, dry_run: bool = False, do_360: bool = True, with_1x: boo
             ([] if do_360 else ["--no-360"]) + (["--with-1x"] if with_1x else []) + (["--street-follow"] if street_follow else []) + \
             (["--rate", str(rate)] if rate else []) + ([] if inlay else ["--no-inlay"])
         with open(run.dir / "run.log", "ab") as out:
-            p = subprocess.Popen(args, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT,
-                                 creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP
-                                 | subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+            kw = procs.detached()
+            if "creationflags" in kw:
+                kw["creationflags"] |= subprocess.BELOW_NORMAL_PRIORITY_CLASS
+            p = subprocess.Popen(args, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, **kw)
         print(json.dumps({"detached": p.pid, "run": run.dir.as_posix(), "log": (run.dir / "run.log").as_posix()}))
         return 0
     run = Run(sentence)

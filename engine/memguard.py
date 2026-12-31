@@ -42,7 +42,8 @@ def _win():
 def status() -> tuple[float, float]:
     """(free physical RAM GB, this process's private GB); (inf, 0) where it cannot be read."""
     if sys.platform != "win32":
-        return float("inf"), 0.0
+        from . import procs
+        return procs.memory_gb()
     ctypes, MEM, PROCMEM = _win()
     m = MEM()
     m.dwLength = ctypes.sizeof(MEM)

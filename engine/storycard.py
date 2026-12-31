@@ -26,7 +26,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 OSM = ROOT / "data" / "osm" / "baltimore-scenic.geojson"
@@ -135,10 +135,8 @@ def map_card(rail: dict, stop: dict, w: int = 1920, h: int = 1080) -> Image.Imag
 
 
 def _font(size, bold=False):
-    try:
-        return ImageFont.truetype("arialbd.ttf" if bold else "arial.ttf", size)
-    except OSError:
-        return ImageFont.load_default()
+    from . import fonts
+    return fonts.load(size, bold)
 
 
 def _wrap(d, text, font, width):

@@ -159,7 +159,7 @@ def export(name: str, *, height: float = HEIGHT_M, pitch: float = PITCH_DEG, cru
         "dwells": dwells,
         "narrationAudio": "narration.m4a" if audio else None,
         "earthStudio": f"{rail['slug']}.studio.json",
-        "attribution": [*tour_credits_of(pkg), "Narration: Windows SAPI voice"],
+        "attribution": [*tour_credits_of(pkg), f"Narration: {AU.credit()}"],
         "samples": rows,
     }
     (out / "camera-msfs.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")

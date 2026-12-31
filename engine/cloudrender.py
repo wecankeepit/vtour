@@ -466,6 +466,7 @@ def bundle_files(repo: Path = ROOT) -> dict[str, Path]:
              "bundle/player/package-lock.json": p / "player" / "package-lock.json",
              "bundle/player/vite.worker.config.js": p / "player" / "vite.worker.config.js",
              "bundle/player/scripts/mesh_capture.mjs": p / "player" / "scripts" / "mesh_capture.mjs",
+             "bundle/player/scripts/browser.mjs": p / "player" / "scripts" / "browser.mjs",
              "bundle/player/src/mesh.js": p / "player" / "src" / "mesh.js", "bundle/player/src/google3d.js": p / "player" / "src" / "google3d.js"}
     for f in ("worker.py", "relay.py", "startup.sh"):
         files[f"bundle/{f}"] = p / "engine" / "cloudworker" / f

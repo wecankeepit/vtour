@@ -51,6 +51,8 @@ RENDER_DIRS = [RENDERS] + ([SHARED / "data" / "renders"] if SHARED.resolve() != 
 def _duration(path: Path) -> float | None:
     probe = Path(ffmpeg_exe()).with_name("ffprobe.exe")
     if not probe.exists():
+        probe = probe.with_name("ffprobe")
+    if not probe.exists():
         return None
     r = subprocess.run([str(probe), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
                        capture_output=True, text=True)

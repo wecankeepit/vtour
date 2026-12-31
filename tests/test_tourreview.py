@@ -1,6 +1,7 @@
 """The review before a tour starts (engine/tourreview.py), sparse spacing (package.thin), and tourgen's options.
 No network, no captures: python -m unittest tests.test_tourreview"""
 import json
+import os
 import math
 import tempfile
 import unittest
@@ -10,6 +11,13 @@ from unittest import mock
 from engine import package as P
 from engine import tourgen as TG
 from engine import tourreview as TR
+
+
+def setUpModule():
+    """These tests are about the rented flight, which only JE_DRONE_BACKEND=airgpu asks for (the film from 3D tiles is the default)."""
+    p = mock.patch.dict(os.environ, {"JE_DRONE_BACKEND": "airgpu"})
+    p.start()
+    unittest.addModuleCleanup(p.stop)
 
 
 class FixedLedger:

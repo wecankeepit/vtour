@@ -40,7 +40,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 from . import storycard
 from . import timeline as TL
@@ -264,14 +264,8 @@ _FONTS: dict = {}
 def _font(size, bold=False):
     key = (size, bold)
     if key not in _FONTS:
-        for name in (("arialbd.ttf" if bold else "arial.ttf"), "DejaVuSans.ttf"):
-            try:
-                _FONTS[key] = ImageFont.truetype(name, size)
-                break
-            except OSError:
-                continue
-        else:
-            _FONTS[key] = ImageFont.load_default()
+        from . import fonts
+        _FONTS[key] = fonts.load(size, bold)
     return _FONTS[key]
 
 

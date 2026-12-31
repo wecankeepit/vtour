@@ -303,7 +303,7 @@ class Request(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             wav = Path(tmp) / "x.wav"
             audio.write_wav(wav, __import__("numpy").zeros(audio.SR, "float32")) if hasattr(audio, "write_wav") else None
-            with mock.patch.object(audio, "tts", side_effect=lambda text, voice=None: spoken.append((text, voice)) or wav), \
+            with mock.patch.object(audio, "WINDOWS", True), mock.patch.object(audio, "tts", side_effect=lambda text, voice=None: spoken.append((text, voice)) or wav), \
                     mock.patch.object(audio, "read_wav", return_value=[0.0] * audio.SR), \
                     mock.patch.object(T.shutil, "copyfile"):
                 out = T.narrate([{"id": "a", "title": "Mourtzinos Tower", "titleOriginal": MOURTZINOS,
@@ -313,7 +313,7 @@ class Request(unittest.TestCase):
 
     def test_voice_for(self):
         from engine import audio
-        with mock.patch.object(audio, "_VOICES", [("Microsoft Zira Desktop", "en-US"), ("Microsoft Stefanos", "el-GR")]):
+        with mock.patch.object(audio, "WINDOWS", True), mock.patch.object(audio, "_VOICES", [("Microsoft Zira Desktop", "en-US"), ("Microsoft Stefanos", "el-GR")]):
             self.assertEqual(audio.voice_for("el"), ("Microsoft Stefanos", True))
             self.assertEqual(audio.voice_for("de"), (audio.VOICE, False))
             self.assertEqual(audio.voice_for("en-GB"), (audio.VOICE, True))

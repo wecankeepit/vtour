@@ -26,8 +26,9 @@ import sys
 import time
 from pathlib import Path
 
-from . import chasefilm, esp_export, esp_ingest, memguard, tiles3d
+from . import chasefilm, esp_export, esp_ingest, fonts, memguard, tiles3d
 from .bake360 import ffmpeg_exe
+from . import procs
 from .locks import cpu, gpu
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,9 +46,10 @@ BELOW_NORMAL = 0x00004000
 
 
 def drone_backend() -> str:
-    """Active drone-film renderer: 'cesium' (local headless CesiumJS 3D Tiles) or 'airgpu' (default fallback)."""
-    v = (os.environ.get("JE_DRONE_BACKEND") or "airgpu").strip().lower()
-    return "cesium" if v == "cesium" else "airgpu"
+    """Active drone-film renderer: 'cesium' (local headless CesiumJS 3D Tiles, the default) or 'airgpu' (a flight simulator on a
+    rented machine, only when JE_DRONE_BACKEND names it)."""
+    v = (os.environ.get("JE_DRONE_BACKEND") or "cesium").strip().lower()
+    return "airgpu" if v == "airgpu" else "cesium"
 
 
 def env_config() -> dict:
@@ -225,34 +227,67 @@ def best_credit_line(capture_logs: list[dict]) -> str:
 
 
 def _esc_drawtext(text: str) -> str:
-    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\\'")
+    return text.replace("\\", "\\\\").replace(":", "\\:").replace("'", "\u2019")  # no escape for ' inside quotes: the text vanished
 
 
 def _font_opt() -> str:
     p = Path("C:/Windows/Fonts/segoeui.ttf")
     if not p.is_file():
         p = Path("C:/Windows/Fonts/arial.ttf")
+    if not p.is_file():
+        p = Path(fonts.path() or p)
     return f"fontfile='{str(p).replace(chr(92), '/').replace(':', chr(92) + ':')}':" if p.is_file() else ""
+
+
+_DRAWTEXT: dict[str, bool] = {}
+
+
+def has_drawtext(ff: str | None) -> bool:
+    """Whether this ffmpeg can write text itself (Homebrew's plain ffmpeg can't); asked once, True when it cannot say."""
+    if ff not in _DRAWTEXT:
+        try:
+            out = subprocess.run([str(ff), "-hide_banner", "-filters"], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        _DRAWTEXT[ff] = " drawtext " in out or " overlay " not in out
+    return _DRAWTEXT[ff]
+
+
+def credit_png(frames_dir: Path, credit: str) -> Path:
+    """The credit as a picture, for an ffmpeg without drawtext: the same small line on the same dark bar."""
+    from PIL import Image, ImageDraw
+    font = fonts.load(13)
+    x0, _, x1, _ = font.getbbox(credit)
+    w = min(1264, max(520, int(x1 - x0) + 14))
+    im = Image.new("RGBA", (w, 22), (0, 0, 0, 122))
+    ImageDraw.Draw(im).text((w - 6 - x1, 3), credit, font=font, fill=(255, 255, 255, 235))
+    f = Path(frames_dir) / "credit.png"
+    im.save(f)
+    return f
 
 
 def encode_cmd(frames_dir: Path, out: Path, *, fps: int, credit: str = "Google",
                crf: int = 20, preset: str = "medium", threads: int = 3,
                start_number: int | None = None, frames: int | None = None) -> list[str]:
     """Encode sequential `%06d.jpg` frames into an H.264 yuv420p MP4 with Google attribution bottom-right."""
+    ff = ffmpeg_exe()
+    drawn = has_drawtext(ff)
     cr = _esc_drawtext(credit)
     vf = (
         "setsar=1,"
         "drawbox=x=iw-min(iw-16\\,520)-10:y=ih-30:w=min(iw-16\\,520):h=22:color=black@0.48:t=fill,"
         f"drawtext={_font_opt()}text='{cr}':x=w-tw-16:y=h-25:fontsize=13:fontcolor=white@0.92"
     )
-    cmd = [ffmpeg_exe(), "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(int(fps))]
+    cmd = [ff, "-y", "-hide_banner", "-loglevel", "error", "-framerate", str(int(fps))]
     if start_number is not None:
         cmd += ["-start_number", str(int(start_number))]
     cmd += ["-i", str(Path(frames_dir) / "%06d.jpg")]
+    if not drawn:
+        cmd += ["-i", str(credit_png(frames_dir, credit))]
     if frames is not None:
         cmd += ["-frames:v", str(int(frames))]
     cmd += [
-        "-an", "-vf", vf,
+        "-an", *(["-vf", vf] if drawn else ["-filter_complex", "[0:v]setsar=1[v];[v][1:v]overlay=W-w-10:H-30"]),
         "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
         "-pix_fmt", "yuv420p", "-video_track_timescale", "90000", "-movflags", "+faststart",
         "-threads", str(threads), str(out),
@@ -382,7 +417,7 @@ class CaptureSession:
                 if sys.platform == "win32":
                     subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
                 else:
-                    p.kill()
+                    procs.kill_tree(p.pid)
         if self._log is not None:
             self._log.close()
             self._log = None

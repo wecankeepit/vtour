@@ -742,7 +742,7 @@ def translate_rows(rows: list[dict], lang: str, spend=None, api=None) -> str:
     375 m off the route, from OpenStreetMap"). One call to the grader's model, under the request's caps (spend: the
     grader's Spend for this request), only when the grader ran; else they stay English. Place names in them are
     already the viewer's. Returns a note."""
-    from .graderank import CHARS_PER_TOKEN, Gemini, usd
+    from .graderank import CHARS_PER_TOKEN, asker, usd
     from .placenames import in_script, lang_name, norm_lang
     lang = norm_lang(lang)
     ln = lang_name(lang)
@@ -753,12 +753,12 @@ def translate_rows(rows: list[dict], lang: str, spend=None, api=None) -> str:
         for k in ("why", "kind"):
             if r.get(k) and r[k] not in texts:
                 texts.append(r[k])
-    api = api or Gemini(model=spend.model)
     prompt = (f"Translate each numbered text into {ln}. They describe places on a tour. Keep place names, numbers "
               "and units as they are; translate everything else naturally, with nothing added or left out. Return "
               '{"texts":[{"i":0,"text":"..."}]}, one entry per number.\n\n'
               + "\n".join(f"{i}: {t}" for i, t in enumerate(texts)))
     try:
+        api = api or asker(spend.model)
         spend.check(usd(int(len(prompt) / CHARS_PER_TOKEN) + 50, int(len(prompt) / CHARS_PER_TOKEN) + 100, spend.model),
                     "the translation of the why lines")
         text, tin, tout = api.ask(prompt, schema=TEXTS_SCHEMA, max_out=8000)

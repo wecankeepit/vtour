@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -399,6 +400,43 @@ class Pipeline(unittest.TestCase):
             self.assertIsNone(e["videoDefault"])
             self.assertTrue(e["videos"])
             self.assertEqual(spend.total(), 0)
+
+    def reader(self, **over):
+        words = {"about": ("subject", 0.9), "vlog": ("passing mention", 0.1), "tour": ("major part", 0.4), "other": ("subject", 0.9)}
+
+        class Api:
+            model, asked = "bloomwinnow", []
+
+            def ask(self, prompt, schema=None, max_out=0):
+                self.asked.append(prompt)
+                titles = re.findall(r"=== VIDEO \d+ ===\nTitle: (.*)", prompt)
+                ids = [next(k for k, it in Pipeline.ITEMS.items() if it["snippet"]["title"] == t) for t in titles]
+                return json.dumps({"videos": [{"i": i, "subject": words[v][0], "aboutShare": words[v][1], "kind": "history",
+                                               "samePlace": v != "other", "reason": f"words of {v}", "aiGenerated": False}
+                                              for i, v in enumerate(ids)]}), 0, 0
+        return SV.Reader(Api())
+
+    def test_judged_from_words_then_the_best_watched(self):
+        class Watcher:
+            seen = []
+
+            def judge(self, vid, stop, place, window, title=None, lang="en"):
+                self.seen.append(vid)
+                return verdict("subject", 0.9, 55, kind="history")
+        with tempfile.TemporaryDirectory() as d:
+            data, gem, w = Path(d), self.reader(), Watcher()
+            disc = lambda stop, qs: [{"id": i} for i in ["vlog", "tour", "short", "other", "about"]]  # noqa: E731
+            go = lambda **kw: SV.run_stage([STOP], "s", data, discover=disc, yt=SV.YouTube(data, key="k", http=FakeYT(self.ITEMS)),  # noqa: E731
+                                           gem=gem, display_names=["X, Baltimore, Maryland"], log=lambda *a: None, **kw)
+            go()
+            v = SV.load_videos(data, "s")["stops"][0]
+            self.assertEqual((v["videos"][0]["id"], v["videoDefault"], v["videos"][0]["startS"]), ("about", 0, 40.0))   # its chapter
+            self.assertNotIn("other", [x["id"] for x in v["videos"]])
+            self.assertEqual(len(gem.api.asked), 1)                  # one question for the whole stop
+            self.assertNotIn("startS", gem.api.asked[0])
+            self.assertIn(", 1 watched", go(watcher=w)[1])
+            self.assertEqual((w.seen, len(gem.api.asked)), (["about"], 1))
+            self.assertEqual(SV.load_videos(data, "s")["stops"][0]["videos"][0]["startS"], 55.0)
 
     def test_stage(self):
         with tempfile.TemporaryDirectory() as d:

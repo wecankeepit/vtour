@@ -27,6 +27,13 @@ from engine import tourstops as S  # noqa: E402
 KEYWORD = ("keyword", K.keyword_relevance, "keyword match (test)")
 
 
+def setUpModule():
+    """These tests are about the rented flight, which only JE_DRONE_BACKEND=airgpu asks for (the film from 3D tiles is the default)."""
+    p = mock.patch.dict(os.environ, {"JE_DRONE_BACKEND": "airgpu"})
+    p.start()
+    unittest.addModuleCleanup(p.stop)
+
+
 class FakeFirestore:
     def __init__(self):
         self.docs: dict[str, dict] = {}
@@ -753,7 +760,7 @@ class Titles(unittest.TestCase):
 
     def test_slug(self):
         sl = T.tour_slug("100 Example Street to Corner Gym", "DYcMPaPmss5JMBrux9DA")
-        self.assertEqual(sl, "100-example-street-to-corner-bodies-dycmpapm")
+        self.assertEqual(sl, "100-example-street-to-corner-gym-dycmpapm")
         long = T.tour_slug("word " * 40, "abc12345XYZ")
         self.assertLessEqual(len(long), T.SLUG_CAP + 9)
         self.assertTrue(long.endswith("-abc12345"))

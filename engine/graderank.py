@@ -1,4 +1,4 @@
-"""Stop ranking by letter grades with a reason, from a small Gemini model ("grades"; OFF unless
+"""Stop ranking by letter grades with a reason, from the AI set up in engine/ai.py ("grades"; OFF unless
 JE_STOP_RANKER=grades). googlong's search-result grader adapted to places, following its code (read-only clone,
 main 1e65dcd): functions/src/grade.ts (RUBRIC, gradePrompt, candidateHeader, bodyOf, labelled, seededShuffle,
 packBinders, parseReply, salvage, callBinder, gradeEntries), round2.ts (selectForRound2, round2Body,
@@ -29,7 +29,7 @@ once against the default topic for the honest fill.
 Ours, not googlong's: every capitalised name and year in a rationale or a "what" must occur in that place's own
 text, or it is not shown (counted in the note). Round 2's places are shuffled before labelling too.
 
-Spend: the Decisions ranker's caps and its ledger (one ledger for all paid stop ranking): $0.25 a request (both
+Spend, where questions are paid (a subscription and free AI cost nothing per question): the Decisions ranker's caps and its ledger (one ledger for all paid stop ranking): $0.25 a request (both
 rounds, the summaries and the fill grading together) and $1 a day, estimated before each step; --no-spend, a cap or
 an unreadable ledger means MiniLM ranks the whole request (decisionrank.Fallback). Each verdict and summary is
 cached per place (googlong's per-hit cache) by (rubric version, model, theme, text hash, round); ignore_cache and
@@ -72,6 +72,9 @@ DEFAULT_TOPIC = "famous landmarks, history and sights worth stopping for"
 
 
 def price(model: str = MODEL) -> tuple[float, float]:
+    if model in ("bloomwinnow", "free") or model.startswith("openrouter/free") or model.endswith(":free"):
+        return 0.0, 0.0                            # a subscription or free AI: nothing is paid per question
+    model = model.removeprefix("google/")         # OpenRouter's name for the same model
     return PRICES.get(model, max(PRICES.values()))  # an unknown model is priced as the dearest
 
 
@@ -122,6 +125,33 @@ class Gemini:
         u = resp.get("usageMetadata") or {}
         out = int(u.get("candidatesTokenCount") or 0) + int(u.get("thoughtsTokenCount") or 0)
         return text, int(u.get("promptTokenCount") or 0), out
+
+
+def asker(model: str | None = None):
+    """Who answers here (engine/ai.py, JE_AI): bloomwinnow, OpenRouter, free AI, or Google's API when it is named.
+    Fallback when nothing is set up: the free ranker on this computer orders the places."""
+    from . import ai
+    try:
+        who = ai.choice()
+    except LookupError as e:
+        raise Fallback(str(e), kind="no-key") from None
+    if who is None:
+        raise Fallback("no AI is set up (BLOOMWINNOW_KEY or OPENROUTER_API_KEY)", kind="no-key")
+    if who == "google":
+        return Gemini(model=model or MODEL)
+    if not ai.has(ai.KEYS[who]):
+        raise Fallback(f"{ai.KEYS[who]} is not set", kind="no-key")
+    return ai.OpenRouter() if who == "openrouter" else ai.Bloomwinnow(free=who == "free")
+
+
+def asker_model() -> str:
+    """The model's name for prices, caches and the request document, without needing a key."""
+    from . import ai
+    try:
+        who = ai.choice()
+    except LookupError:
+        who = None
+    return ai.OpenRouter().model if who == "openrouter" else who if who in ("bloomwinnow", "free") else MODEL
 
 
 # --- round 1: the prompt (grade.ts) -------------------------------------------------------------------------
@@ -219,13 +249,13 @@ def request_seed(theme: str, ids: list[str]) -> str:
     return hashlib.sha1(f"{theme}\n{'|'.join(sorted(ids))}".encode("utf-8")).hexdigest()
 
 
-def pack_binders(entries: list[dict]) -> list[list[dict]]:
+def pack_binders(entries: list[dict], budget: int = BINDER_CHAR_BUDGET) -> list[list[dict]]:
     """packBinders: in order, at most 40 to a binder or fewer when the bodies would pass the character budget; a
     single over-long entry still gets a binder of its own."""
     binders, cur, chars = [], [], 0
     for e in entries:
         size = len(e["body"])
-        if cur and (len(cur) >= MAX_PER_BINDER or chars + size > BINDER_CHAR_BUDGET):
+        if cur and (len(cur) >= MAX_PER_BINDER or chars + size > budget):
             binders.append(cur)
             cur, chars = [], 0
         cur.append(e)
@@ -420,15 +450,17 @@ def text_hash(text: str) -> str:
 class Spend:
     """One request's spend against the request cap and the shared day ledger; checked before every step."""
 
-    def __init__(self, ledger: DayLedger | None = None, request_cap: float = REQUEST_CAP_USD, model: str = MODEL,
+    def __init__(self, ledger: DayLedger | None = None, request_cap: float = REQUEST_CAP_USD, model: str | None = None,
                  start_usd: float = 0.0):
         """start_usd: what this request document already spent (earlier asks): the request cap counts it."""
-        self.ledger, self.cap, self.model = ledger or DayLedger(LEDGER), request_cap, model
+        self.ledger, self.cap, self.model = ledger or DayLedger(LEDGER), request_cap, model or asker_model()
         self.start = float(start_usd or 0.0)
         self.usd, self.tin, self.tout, self.calls = self.start, 0, 0, 0
         self.lock = threading.Lock()
 
     def check(self, est_usd: float, what: str) -> None:
+        if price(self.model) == (0.0, 0.0):
+            return
         used = self.ledger.used()  # Fallback when it cannot be read
         if self.usd + est_usd > self.cap:
             raise Fallback(f"{what} would bring the request to about ${self.usd + est_usd:.3f}, over the "
@@ -502,11 +534,12 @@ def grade_entries(entries: list[dict], build, api: Gemini, spend: Spend, stats: 
 
     if not entries:
         return verdicts, ""
-    run(pack_binders(entries))
+    budget = getattr(api, "max_chars", BINDER_CHAR_BUDGET)
+    run(pack_binders(entries, budget))
     missed = [e for e in entries if e["id"] not in verdicts and e["id"] in ids]
     if missed:
         stats["retried"] += len(missed)
-        run(pack_binders(missed))
+        run(pack_binders(missed, budget))
     return verdicts, wants[0]
 
 
@@ -651,6 +684,9 @@ WHAT_VERSION = "w2"  # the summary instruction's own version: a new wording asks
 WHAT_SCHEMA = {"type": "OBJECT", "properties": {"what": {"type": "STRING"}}, "required": ["what"]}
 WHAT_NAME_SCHEMA = {"type": "OBJECT", "properties": {"what": {"type": "STRING"}, "name": {"type": "STRING"}},
                     "required": ["what", "name"]}
+WHAT_MANY_SCHEMA = {"type": "OBJECT", "properties": {"items": {"type": "ARRAY", "items": {
+    "type": "OBJECT", "properties": {"i": {"type": "INTEGER"}, "what": {"type": "STRING"}, "name": {"type": "STRING"}},
+    "required": ["i", "what"]}}}, "required": ["items"]}
 
 
 def _lname(cards) -> str:
@@ -728,13 +764,29 @@ def whats(cands: list[dict], texts: list, theme: str, api: Gemini, spend: Spend,
         spend.check(sum(usd(int(len(what_prompt(theme, c, t, d)) / CHARS_PER_TOKEN) + 50, 120) for c, t, d, _ in jobs),
                     "the summaries")
 
-    def one(job):
+    def ask(batch) -> list:
+        """What was answered for each of these places: one question each, or several places in one question where
+        questions are what is counted (api.pack)."""
+        if pack == 1:
+            c, t, doc, _ = batch[0]
+            named = wants_name(c)
+            text, tin, tout = api.ask(what_prompt(theme, c, t, doc), schema=WHAT_NAME_SCHEMA if named else WHAT_SCHEMA,
+                                      max_out=340 if named else 300)
+            spend.add(tin, tout)
+            return [_read(batch[0], _try(text) or {})]
+        text, tin, tout = api.ask(
+            f"Below are {len(batch)} separate tasks, numbered from 0. Do each one by itself, from its own text only. Return "
+            '{"items":[{"i":0, ...}]}: one entry a task, holding the task\'s number and the fields it asks for.\n\n'
+            + "\n\n".join(f"=== TASK {i} ===\n{what_prompt(theme, c, t, d)}" for i, (c, t, d, _) in enumerate(batch)),
+            schema=WHAT_MANY_SCHEMA, max_out=400 * len(batch))
+        spend.add(tin, tout)
+        items = (_try(text) or {}).get("items")
+        by_i = {str(e.get("i")): e for e in items if isinstance(e, dict)} if isinstance(items, list) else {}
+        return [_read(job, by_i.get(str(i)) or {}) for i, job in enumerate(batch)]
+
+    def _read(job, got: dict):
         c, t, doc, k = job
         named = wants_name(c)
-        text, tin, tout = api.ask(what_prompt(theme, c, t, doc), schema=WHAT_NAME_SCHEMA if named else WHAT_SCHEMA,
-                                  max_out=340 if named else 300)
-        spend.add(tin, tout)
-        got = _try(text) or {}
         raw = " ".join(str(got.get("what") or "").split())
         name = " ".join(str(got.get("name") or "").split())[:160] if named else ""
         _take_name(c, name, st)
@@ -744,15 +796,18 @@ def whats(cands: list[dict], texts: list, theme: str, api: Gemini, spend: Spend,
         w = " ".join(words[:60]) + ("…" if len(words) > 60 else "")
         return c, k, w, ok, name
 
-    with ThreadPoolExecutor(max_workers=max(1, min(WORKERS, len(jobs) or 1))) as ex:
-        futs = [ex.submit(one, j) for j in jobs]
-        for f in futs:
+    pack = max(1, getattr(api, "pack", 1))
+    batches = [jobs[i:i + pack] for i in range(0, len(jobs), pack)]
+    done = []
+    with ThreadPoolExecutor(max_workers=max(1, min(WORKERS, len(batches) or 1))) as ex:
+        for batch, f in [(b, ex.submit(ask, b)) for b in batches]:
             try:
-                c, k, w, ok, name = f.result()
-            except Exception:  # noqa: BLE001 — that place keeps its source's blurb
-                st["errors"] += 1
-                continue
-            st["calls"] += 1
+                done += f.result()
+                st["calls"] += 1
+            except Exception:  # noqa: BLE001 — those places keep their source's blurb
+                st["errors"] += len(batch)
+    if done:
+        for c, k, w, ok, name in done:
             if w:
                 store.put(k, {"what": w, **({"name": name} if name else {})})   # stored as written (less any "the text lacks" sentence); checked on read
             if not ok:
@@ -775,8 +830,8 @@ def relevance(topic: str | None, cands: list[dict], no_spend: bool = False, api:
     if no_spend:
         raise Fallback("--no-spend", kind="cap")
     t0 = time.time()
-    api = api or Gemini()
-    if not api.key:
+    api = api or asker()
+    if isinstance(api, Gemini) and not api.key:
         try:
             api.key = secret("GEMINI_API_KEY")
         except LookupError as e:
@@ -839,7 +894,7 @@ def relevance(topic: str | None, cands: list[dict], no_spend: bool = False, api:
 def add_worth(cands: list[dict], api: Gemini | None = None, spend: Spend | None = None, store: Store | None = None) -> dict:
     """Grade the (already graded) candidates against the default topic, one round: their general worth, for the
     honest fill. Sets c["_grade"]["worth"] = (letter or None, rationale, name check)."""
-    api = api or Gemini()
+    api = api or asker()
     spend = spend or Spend(model=api.model)
     graded = [c for c in cands if c.get("_grade")]
     texts = [(c["_grade"]["text"], c["_grade"]["doc"]) for c in graded]
@@ -852,7 +907,7 @@ def add_worth(cands: list[dict], api: Gemini | None = None, spend: Spend | None 
 
 def more_whats(cands: list[dict], api: Gemini | None = None, spend: Spend | None = None) -> tuple[dict, dict]:
     """Summaries for graded candidates that have none yet (a ticked fill outside the round-2 pool, the next few)."""
-    api = api or Gemini()
+    api = api or asker()
     spend = spend or Spend(model=api.model)
     need = [c for c in cands if c.get("_grade") and (not c["_grade"].get("what")
                                                      or (wants_name(c) and not c.get("_modelName")))]

@@ -202,7 +202,7 @@ def decisions_relevance(topic, cands, no_spend=False):
 
 
 def grades_relevance(topic, cands, no_spend=False):
-    """Letter grades with a reason from a small Gemini model (engine/graderank.py, googlong's grader adapted to
+    """Letter grades with a reason from the AI set up (engine/graderank.py, engine/ai.py, googlong's grader adapted to
     places). Like the Decisions ranker it takes the candidates themselves and returns (relevance list, cost info),
     or raises decisionrank.Fallback."""
     from .graderank import relevance
@@ -219,8 +219,8 @@ def get_ranker(prefer: str | None = None):
     if prefer == "decisions":
         return "decisions", decisions_relevance, "the Gemini Decisions API (gemini-decision-1) on each place's own text"
     if prefer == "grades":
-        from .graderank import MODEL
-        return "grades", grades_relevance, f"letter grades with reasons from {MODEL} on each place's own text"
+        from .graderank import asker_model
+        return "grades", grades_relevance, f"letter grades with reasons from {asker_model()} on each place's own text"
     if prefer == "embed":
         why = model_available()
         if why is None:

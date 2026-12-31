@@ -60,7 +60,7 @@ def _date(v):
 def _frame(sg: dict, W: int, H: int, out: Path) -> None:
     """Roll the panorama so travel is at the centre, scale, and burn in its credit."""
     import numpy as np
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
 
     im = Image.open(sg["source"]).convert("RGB")
     if im.size != (W, H):
@@ -68,10 +68,8 @@ def _frame(sg: dict, W: int, H: int, out: Path) -> None:
     a = np.roll(np.asarray(im), -round(sg["yawDeg"] / 360 * W), axis=1)
     im = Image.fromarray(a)
     d = ImageDraw.Draw(im)
-    try:
-        font = ImageFont.truetype("arial.ttf", max(14, H // 48))
-    except OSError:
-        font = ImageFont.load_default()
+    from . import fonts
+    font = fonts.load(max(14, H // 48))
     text = sg["caption"]
     tw, th = d.textbbox((0, 0), text, font=font)[2:]
     y = int(H * 0.68)  # about 32° below the horizon
