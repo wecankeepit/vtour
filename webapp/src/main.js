@@ -30,7 +30,7 @@ import { filmsOf, filmKeyFor, spareStep } from './tour/films.js';
 import { createTerrainGrid } from './view/ground.js';
 import { ambientIndex, visibleAt, placeLabels, drawLabels, labelAt, labelBudget, minImportance, viewPoint, INSET_BUDGET, createAccentKeeper, createInsetGate, placeLinks } from './tour/ambient.js';
 import { speedText, ladderIdx } from './tour/speeds.js';
-import { createMinimap } from './view/minimap.js';
+import { createMinimap, liftOver } from './view/minimap.js';
 import { creditLine, nextStopHud, nextStopLine, spurLine } from './tour/droneled.js';
 import { insetIndex, createInsetPicker, insetWants, insetYaw, photoS, photoLimits, INSET_FAST_MPS } from './tour/inset.js';
 import { setTitle, langName } from './lang.js';
@@ -933,7 +933,14 @@ async function start({ man, src, droneTrack, inlay, base }) {
     const dh = layoutMode() !== 'off' ? fit($('dstage'), $('drone'), man.drone.w / man.drone.h)[1] : 0;
     if (tri) minimap.layoutPx(Math.round(160 * ($('dstage').clientWidth / 1095)));
     else minimap.layout(droneLed ? dh : h); // drone-led: the minimap is on the drone panel
-    $('minimap').hidden = !settings.minimap || !inlay;
+    const mm = $('minimap');
+    mm.hidden = !settings.minimap || !inlay;
+    mm.style.bottom = '';
+    if (!mm.hidden && mm.parentElement) {
+      const [at, stage] = [mm.getBoundingClientRect(), mm.parentElement.getBoundingClientRect()];
+      const lift = liftOver(at, $('tcluster').getBoundingClientRect(), stage, at.width < 140 ? 16 : 0);
+      if (lift) mm.style.bottom = `${Math.round(stage.bottom - at.bottom + lift)}px`;
+    }
     setStepMode(tour, settings.stepMode);
     setStride(tour, settings.strideM);
     $('opt-stride-row').hidden = settings.stepMode !== 'stride';

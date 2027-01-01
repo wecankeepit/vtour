@@ -25,6 +25,17 @@ export function nearestOnRoute(route, x, y) {
 const rad = (d) => (d * Math.PI) / 180;
 
 /**
+ * How far up the map must go so that the touch buttons in the screen's corner (Walk, Ride) don't lie over it: 0 when they
+ * don't meet. `hang` is how far its own buttons stick out below it. It never leaves the stage's top edge.
+ * All are rects with left, top, right, bottom.
+ */
+export function liftOver(map, buttons, stage, hang = 0, gap = 6) {
+  if (buttons.right <= buttons.left || map.right <= buttons.left || map.left >= buttons.right || map.top >= buttons.bottom) return 0;
+  const lift = map.bottom + hang + gap - buttons.top;
+  return Math.round(Math.max(0, Math.min(lift, map.top - stage.top - 4)));
+}
+
+/**
  * titles: the stops' titles in the viewer's language (the manifest's, in route order), drawn in place of
  * the inlay's own (which the export wrote in the place's language); used when the counts match.
  */
